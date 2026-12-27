@@ -12,8 +12,8 @@
 (function () {
   'use strict';
 
-  if (window.__AUTOFILL_PRO_V351_LOADED__) return;
-  window.__AUTOFILL_PRO_V351_LOADED__ = true;
+  if (window.__AUTOFILL_PRO_V352_LOADED__) return;
+  window.__AUTOFILL_PRO_V352_LOADED__ = true;
 
   const STATE_KEY = 'autofill_pro_state_v2';
   const SESSION_KEY = 'autofill_pro_active_session';
@@ -348,7 +348,7 @@
     { get: (p) => p.birthCountry || 'BANGLADESH', wave: 1, selectors: ['#birth_country', '#appl_birth_country', '[name="appl.birth_country"]', '[name="birth_country"]'], labelPatterns: [/country(?:\s*\/\s*region)?\s*of\s*birth/i] },
     { get: (p) => p.nationalId, wave: 1, selectors: ['#nic_no', '[name="appl.nic_no"]', '[name="nic_no"]'], labelPatterns: [/citizenship\s*\/\s*national\s*id/i, /national\s*id/i] },
     { get: (p) => p.religion, wave: 1, selectors: ['#religion', '[name="appl.religion"]', '[name="religion"]'], labelPatterns: [/religion/i] },
-    { get: (p) => p.visibleMark, allowNill: true, wave: 1, selectors: ['#identity_marks', '#visual_mark', '[name="appl.visual_mark"]', '[name="visual_mark"]'], labelPatterns: [/visible\s*identification\s*mark/i] },
+    { get: (p) => (!p.visibleMark || /^(NILL|NIL|NONE)$/i.test(p.visibleMark.trim())) ? 'NA' : p.visibleMark, allowNill: true, wave: 1, selectors: ['#identity_marks', '#visual_mark', '[name="appl.visual_mark"]', '[name="visual_mark"]'], labelPatterns: [/visible\s*identification\s*mark/i] },
     { get: (p) => p.education, wave: 1, selectors: ['#edu_code', '#education', '#appl_edu_code', '[name="appl.edu_code"]', '[name="edu_code"]'], labelPatterns: [/educational\s*qualification/i] },
     { get: (p) => p.nationalityBy || 'BY BIRTH', wave: 1, selectors: ['#nationality_by', '#appl_nationality_by', '[name="appl.nationality_by"]', '[name="nationality_by"]'], labelPatterns: [/acquire\s*nationality/i] },
     { get: (p) => p.passportNumber, wave: 1, selectors: ['#passport_no', '#passport_number', '[name="appl.passport_number"]', '[name="appl.passport_no"]', '[name="passport_no"]'], labelPatterns: [/passport\s*number/i, /^passport\s*no/i] },
@@ -398,8 +398,8 @@
     { get: (p) => (p.placesToVisit || '').split(',').slice(1).join(', ').trim() || p.placesToVisit2 || '', wave: 1, selectors: ['#place_visit2', '[name="appl.place_visit2"]'], labelPatterns: [/places.*visited.*2/i, /^["']+$/] },
     { get: (p) => p.visaDurationMonths, wave: 1, selectors: ['#visa_duration', '[name="appl.visa_duration"]'], labelPatterns: [/duration\s*of\s*visa/i] },
     { get: (p) => p.noOfEntries, wave: 1, selectors: ['#entries', '[name="appl.entries"]'], labelPatterns: [/no\.?\s*of\s*entries/i] },
-    { get: (p) => p.portOfArrival, wave: 1, selectors: ['#entry_port', '[name="appl.entry_port"]'], labelPatterns: [/port\s*of\s*arrival/i] },
-    { get: (p) => p.portOfExit, wave: 1, selectors: ['#exit_port', '[name="appl.exit_port"]'], labelPatterns: [/port\s*of\s*exit/i] },
+    { get: (p) => p.portOfArrival || 'BY AIR/ HARIDASPUR', wave: 1, selectors: ['#entry_port', '[name="appl.entry_port"]'], labelPatterns: [/port\s*of\s*arrival/i] },
+    { get: (p) => p.portOfExit || 'BY AIR/ HARIDASPUR', wave: 1, selectors: ['#exit_port', '[name="appl.exit_port"]'], labelPatterns: [/port\s*of\s*exit/i] },
 
     { get: (p) => p.hospitalName, wave: 1, selectors: ['#hosp_name_ind', '[name="appl.hosp_name_ind"]'], labelPatterns: [/hospital\s*name/i, /name\s*of\s*hospital/i] },
     { get: (p) => p.hospitalAddress, wave: 1, selectors: ['#hosp_add_ind', '[name="appl.hosp_add_ind"]'], labelPatterns: [/hospital\s*address/i] },
