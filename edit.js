@@ -227,6 +227,13 @@
           repaired++;
         }
       }
+      const inferredMission = VisaParser.inferMissionFromBgdId(profile.sourceApplicationId || profile.rawExtractedText);
+      if (inferredMission && (!profile.indianMission || profile.indianMission === 'BANGLADESH-DHAKA')) {
+        if (profile.indianMission !== inferredMission) {
+          profile.indianMission = inferredMission;
+          repaired++;
+        }
+      }
       if (!profile.placesToVisit || profile.placesToVisit.trim().toUpperCase() === 'KOLKATA') {
         profile.placesToVisit = 'KOLKATA, CHENNAI, SIKKIM';
       }

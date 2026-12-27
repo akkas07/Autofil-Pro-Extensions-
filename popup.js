@@ -304,6 +304,8 @@
           const fnBgd = fn.match(/\b(BGD[A-Z0-9]{6,15})\b/);
           if (fnBgd) profile.sourceApplicationId = fnBgd[1];
         }
+        const inferredFromId = VisaParser.inferMissionFromBgdId(profile.sourceApplicationId || fn);
+        if (inferredFromId) profile.indianMission = inferredFromId;
         if (fn.includes('ATTENDANT')) profile.visaType = 'MEDICAL ATTENDANT VISA';
         else if (fn.includes('MEDICAL')) profile.visaType = 'MEDICAL VISA';
         else if (fn.includes('DOUBLE')) profile.visaType = 'DOUBLE ENTRY';
