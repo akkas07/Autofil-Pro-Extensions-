@@ -17,8 +17,8 @@
 (function () {
   'use strict';
 
-  if (window.__AUTOFILL_PRO_V436_LOADED__) return;
-  window.__AUTOFILL_PRO_V436_LOADED__ = true;
+  if (window.__AUTOFILL_PRO_V437_LOADED__) return;
+  window.__AUTOFILL_PRO_V437_LOADED__ = true;
 
   const STATE_KEY = 'autofill_pro_state_v2';
   const SESSION_KEY = 'autofill_pro_active_session';
@@ -385,13 +385,12 @@
         const rv = normalize(r.value);
         const rid = (r.id || '').toLowerCase();
         const choiceTxt = getRadioChoiceText(r);
-        const isYes = rv === 'Y' || rv === 'YES' || rv === '1' || rv === 'TRUE' || choiceTxt === 'YES' || /\byes\b/.test(choiceTxt);
-        const isNo = rv === 'N' || rv === 'NO' || rv === '0' || rv === '2' || rv === 'FALSE' || choiceTxt === 'NO' || /\bno\b/.test(choiceTxt) || /(?:_|-)no$|_2$/.test(rid);
+        const isYes = rv === 'Y' || rv === 'YES' || rv === '1' || rv === 'TRUE' || choiceTxt === 'YES' || /\byes\b/i.test(choiceTxt);
+        const isNo = rv === 'N' || rv === 'NO' || rv === '0' || rv === '2' || rv === 'FALSE' || choiceTxt === 'NO' || /\bno\b/i.test(choiceTxt) || /(?:_|-)no$|_2$/i.test(rid);
         if ((wantYes && isYes) || (wantNo && isNo) || rv === normVal || choiceTxt === normVal) {
           if (!r.checked) {
-            r.checked = true;
             r.click();
-            r.checked = true;
+            if (!r.checked) r.checked = true;
             dispatchFieldEvents(r, true);
           }
           highlightElement(r);
@@ -403,9 +402,8 @@
         const targetRadio = wantNo ? group[1] : (wantYes ? group[0] : null);
         if (targetRadio) {
           if (!targetRadio.checked) {
-            targetRadio.checked = true;
             targetRadio.click();
-            targetRadio.checked = true;
+            if (!targetRadio.checked) targetRadio.checked = true;
             dispatchFieldEvents(targetRadio, true);
           }
           highlightElement(targetRadio);
@@ -417,7 +415,10 @@
 
     const wasReadOnly = el.readOnly;
     if (wasReadOnly) el.readOnly = false;
-    const strVal = String(value);
+    let strVal = String(value);
+    if (el.maxLength && el.maxLength > 0 && strVal.length > el.maxLength) {
+      strVal = strVal.slice(0, el.maxLength).trim();
+    }
     const nativeSetter = Object.getOwnPropertyDescriptor(
       tag === 'TEXTAREA' ? window.HTMLTextAreaElement.prototype : window.HTMLInputElement.prototype,
       'value'
@@ -668,12 +669,18 @@
     const btns = Array.from(document.querySelectorAll('input[type="submit"], button, input[type="button"], a'))
       .filter(isElementVisible);
     const nextBtn = btns.find((b) =>
-      /^(save\s*and\s*continue|verified\s*and\s*continue|continue|online\s*visa\s*application)$/i.test(
+      /^(save\s*(?:and|&)\s*continue|save\s*(?:and|&)\s*next|verified\s*(?:and|&)\s*continue|continue|online\s*visa\s*application)$/i.test(
         (b.value || b.textContent || '').replace(/\s+/g, ' ').trim()
       )
     );
     if (nextBtn) {
       nextBtn.click();
+      // If NIC validation blocks submission, scroll to the first visible red error so the user immediately sees why!
+      setTimeout(() => {
+        const errEl = Array.from(document.querySelectorAll('.error1, .error, [style*="color: red"], [style*="color:red"]'))
+          .find((el) => isElementVisible(el) && el.textContent.trim().length > 2);
+        if (errEl) errEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 350);
       return true;
     }
     return false;
