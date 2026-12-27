@@ -17,8 +17,8 @@
 (function () {
   'use strict';
 
-  if (window.__AUTOFILL_PRO_V412_LOADED__) return;
-  window.__AUTOFILL_PRO_V412_LOADED__ = true;
+  if (window.__AUTOFILL_PRO_V413_LOADED__) return;
+  window.__AUTOFILL_PRO_V413_LOADED__ = true;
 
   const STATE_KEY = 'autofill_pro_state_v2';
   const SESSION_KEY = 'autofill_pro_active_session';
@@ -86,7 +86,7 @@
       const code = bgdMatch[1].toUpperCase();
       const twoMap = {
         SB: 'BANGLADESH-SYLHET', SY: 'BANGLADESH-SYLHET', SV: 'BANGLADESH-SYLHET',
-        CH: 'BANGLADESH-CHITTAGONG', CV: 'BANGLADESH-CHITTAGONG', CB: 'BANGLADESH-CHITTAGONG',
+        CG: 'BANGLADESH-CHITTAGONG', CH: 'BANGLADESH-CHITTAGONG', CV: 'BANGLADESH-CHITTAGONG', CB: 'BANGLADESH-CHITTAGONG',
         DW: 'BANGLADESH-DHAKA', DH: 'BANGLADESH-DHAKA', DB: 'BANGLADESH-DHAKA', DV: 'BANGLADESH-DHAKA',
         KH: 'BANGLADESH-KHULNA', KV: 'BANGLADESH-KHULNA', KB: 'BANGLADESH-KHULNA',
         RA: 'BANGLADESH-RAJSHAHI', RV: 'BANGLADESH-RAJSHAHI', RB: 'BANGLADESH-RAJSHAHI'
