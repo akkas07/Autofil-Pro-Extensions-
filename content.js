@@ -12,8 +12,8 @@
 (function () {
   'use strict';
 
-  if (window.__AUTOFILL_PRO_V35_LOADED__) return;
-  window.__AUTOFILL_PRO_V35_LOADED__ = true;
+  if (window.__AUTOFILL_PRO_V351_LOADED__) return;
+  window.__AUTOFILL_PRO_V351_LOADED__ = true;
 
   const STATE_KEY = 'autofill_pro_state_v2';
   const SESSION_KEY = 'autofill_pro_active_session';
@@ -459,6 +459,12 @@
 
   function detectCurrentPage() {
     const url = window.location.href.toLowerCase();
+    if (url.includes('confirm') || /confirm\s*details/i.test(document.body?.innerText.slice(0, 600) || '')) {
+      return 'Confirm Details (Review Page)';
+    }
+    if (url.includes('uploaddoc') || /document\s*upload/i.test(document.body?.innerText.slice(0, 600) || '')) {
+      return 'Document Upload (PDF)';
+    }
     if (url.includes('uploadphoto') || (document.querySelector('input[type="file"]') && !document.querySelector('#surname, #pres_add1, #missioncode, #missioncode_id'))) {
       return 'Photo Upload Step';
     }
@@ -772,6 +778,34 @@
         const phoneBd = refInputs.slice(idxBd + 1, idxBd + 6).find((el) => /^phone$/i.test(getElementLabel(el)) || /phoneofsponsor_msn/i.test(el.id + el.name));
         if (phoneBd && !phoneBd.value.trim() && isRealValue(profile.refHomePhone) && setInputValue(phoneBd, profile.refHomePhone)) filledCount++;
       }
+
+      // Stay Details table (Place/Name of Hotel, Address, State, District, Email, Telephone No.)
+      if (/stay\s*details/i.test(document.body?.innerText || '')) {
+        const staySelectors = [
+          { sel: ['#hotel_name', '#stay_place', '[name*="hotel_name"]', '[name*="stay_name"]', '[name*="place_of_stay"]'], val: profile.refIndiaName },
+          { sel: ['#hotel_address', '#stay_address', '[name*="hotel_add"]', '[name*="stay_add"]'], val: profile.refIndiaAddr1 || profile.refIndiaAddress },
+          { sel: ['#hotel_state', '#stay_state', '[name*="hotel_state"]', '[name*="stay_state"]'], val: profile.refIndiaState },
+          { sel: ['#hotel_email', '#stay_email', '[name*="hotel_email"]', '[name*="stay_email"]'], val: profile.email },
+          { sel: ['#hotel_phone', '#stay_phone', '[name*="hotel_phone"]', '[name*="stay_phone"]', '[name*="hotel_tel"]'], val: profile.refIndiaPhone }
+        ];
+        for (const item of staySelectors) {
+          if (!isRealValue(item.val)) continue;
+          for (const s of item.sel) {
+            const el = document.querySelector(s);
+            if (el && isElementVisible(el) && !el.value?.trim() && setInputValue(el, item.val)) {
+              filledCount++;
+              break;
+            }
+          }
+        }
+        const stayDist = document.querySelector('#hotel_district, #stay_district, [name*="hotel_dist"], [name*="stay_dist"]');
+        if (stayDist && isElementVisible(stayDist) && isRealValue(profile.refIndiaDistrict)) {
+          for (let r = 0; r < 6; r++) {
+            if (setSelectValue(stayDist, profile.refIndiaDistrict)) { filledCount++; break; }
+            await sleep(450);
+          }
+        }
+      }
     }
 
     if (profile.photoDataUrl && attachApplicantPhoto(profile.photoDataUrl)) filledCount++;
@@ -798,7 +832,11 @@
     const hasCaptcha = focusCaptchaField();
     const statusMsg = filledCount > 0
       ? `✅ Filled ${filledCount} field(s) on ${detectedPage}.${hasCaptcha ? ' Enter CAPTCHA manually & click Continue!' : ' Verify & click Save and Continue!'}`
-      : `No fields matched on ${detectedPage}.`;
+      : (detectedPage.includes('Confirm')
+        ? '✅ Confirm Details page: Verify all data & click "Verified and Continue"!'
+        : (detectedPage.includes('Document Upload')
+          ? '📄 Document Upload: Choose Passport PDF manually & click Upload Document.'
+          : `No fields matched on ${detectedPage}.`));
 
     if (allProfiles) {
       renderOnPageWidget(allProfiles, profile.id, isAutoActive, statusMsg);
