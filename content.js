@@ -17,8 +17,8 @@
 (function () {
   'use strict';
 
-  if (window.__AUTOFILL_PRO_V431_LOADED__) return;
-  window.__AUTOFILL_PRO_V431_LOADED__ = true;
+  if (window.__AUTOFILL_PRO_V432_LOADED__) return;
+  window.__AUTOFILL_PRO_V432_LOADED__ = true;
 
   const STATE_KEY = 'autofill_pro_state_v2';
   const SESSION_KEY = 'autofill_pro_active_session';
@@ -1542,35 +1542,11 @@
       }
     }
 
-    // 3. Nationality/Region* -> Wait for POST /visa/json/fetchNationality (263 options), then select BANGLADESH (BGD)
-    if (natEl) {
-      for (let i = 0; i < 20; i++) {
-        if (Array.from(natEl.options).some((o) => o.value === 'BGD' || normalize(o.text) === 'BANGLADESH')) break;
-        await sleep(300);
-      }
-      const natTarget = profile.nationality || 'BANGLADESH';
-      if (natEl.value !== 'BGD' && normalize(natEl.options[natEl.selectedIndex]?.text || '') !== 'BANGLADESH') {
-        const hasBgd = Array.from(natEl.options).some((o) => o.value === 'BGD');
-        if (hasBgd && normalize(natTarget).includes('BANGLADESH')) {
-          natEl.value = 'BGD';
-          natEl.dispatchEvent(new Event('change', { bubbles: true }));
-          natEl.dispatchEvent(new Event('blur', { bubbles: true }));
-          highlightElement(natEl);
-          filledCount++;
-        } else if (setSelectValue(natEl, natTarget)) {
-          filledCount++;
-        }
-      } else {
-        filledCount++;
-      }
-    }
-
-    // 4. Date of Birth*
+    // 3. Fill DOB, Email, Re-enter Email, and Expected Date of Arrival IMMEDIATELY while fetchNationality runs in parallel!
     if (dobEl && isRealValue(profile.dob)) {
       if (setInputValue(dobEl, normalizeDateDDMMYYYY(profile.dob))) filledCount++;
     }
 
-    // 5. Email ID* FIRST, then Re-enter Email ID* SECOND (prevents "Email ids do not match.")
     if (isRealValue(profile.email)) {
       const em = profile.email.trim();
       if (emailEl && setInputValue(emailEl, em)) filledCount++;
@@ -1578,17 +1554,55 @@
       if (reEmailEl && setInputValue(reEmailEl, em)) filledCount++;
     }
 
-    // 6. Expected Date of Arrival* (#jouryney_id) -> Today's date DD/MM/YYYY
     if (journeyEl) {
       const arrivalVal = getSafeArrivalDate(profile.expectedArrivalDate);
       if (setInputValue(journeyEl, arrivalVal)) filledCount++;
-      // Safety check after 400ms in case page JS resets #jouryney_id
       setTimeout(() => {
         if (!journeyEl.value.trim()) setInputValue(journeyEl, arrivalVal);
       }, 400);
     }
 
-    // 7. Visiting India for* (jQuery Chosen #visaPurposeDropdown_chosen, appears after Nationality AJAX!)
+    // 4. Nationality/Region* -> ALWAYS default to BANGLADESH (BGD) both via polling AND live MutationObserver!
+    const selectBangladeshNationality = () => {
+      if (!natEl) return false;
+      const bgdOpt = Array.from(natEl.options).find(
+        (o) => o.value === 'BGD' || normalize(o.text) === 'BANGLADESH'
+      );
+      if (!bgdOpt) return false;
+      if (natEl.value !== bgdOpt.value) {
+        natEl.value = bgdOpt.value;
+        natEl.selectedIndex = Array.from(natEl.options).indexOf(bgdOpt);
+        natEl.dispatchEvent(new Event('change', { bubbles: true }));
+        natEl.dispatchEvent(new Event('blur', { bubbles: true }));
+        highlightElement(natEl);
+      }
+      return true;
+    };
+
+    if (natEl) {
+      // Attach a live MutationObserver so even if NIC's fetchNationality takes 10+ seconds or Mission changes later,
+      // BANGLADESH is selected the exact millisecond the options arrive!
+      if (window.__afpNatObserver) window.__afpNatObserver.disconnect();
+      window.__afpNatObserver = new MutationObserver(() => {
+        if (selectBangladeshNationality()) {
+          setTimeout(() => fillSelect2VisitingFor(profile.visaType || 'TOURIST VISA'), 450);
+        }
+      });
+      window.__afpNatObserver.observe(natEl, { childList: true });
+
+      let natDone = selectBangladeshNationality();
+      for (let i = 0; !natDone && i < 30; i++) {
+        if (i === 5 && missionEl && missionEl.value && natEl.options.length <= 1) {
+          // Re-trigger get_nationality once if AJAX didn't start
+          missionEl.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        await sleep(300);
+        natDone = selectBangladeshNationality();
+      }
+      if (natDone) filledCount++;
+    }
+
+    // 5. Visiting India for* (jQuery Chosen #visaPurposeDropdown_chosen, appears after Nationality AJAX!)
     for (let v = 0; v < 14; v++) {
       await sleep(350);
       const ok = await fillSelect2VisitingFor(profile.visaType || 'TOURIST VISA');
