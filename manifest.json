@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Autofill Pro — Indian Visa Assistant",
-  "version": "4.2.0",
+  "version": "4.2.1",
   "description": "Indian Visa Autofill Pro for indianvisa-bangladesh.nic.in & indianvisaonline.gov.in with (X,Y) table BGD PDF + photo extraction, Gemini AI A-to-Z PDF/Passport OCR, auto multi-page autofill, and 12-section profile editor.",
   "permissions": [
     "storage",

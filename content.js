@@ -17,8 +17,8 @@
 (function () {
   'use strict';
 
-  if (window.__AUTOFILL_PRO_V420_LOADED__) return;
-  window.__AUTOFILL_PRO_V420_LOADED__ = true;
+  if (window.__AUTOFILL_PRO_V421_LOADED__) return;
+  window.__AUTOFILL_PRO_V421_LOADED__ = true;
 
   const STATE_KEY = 'autofill_pro_state_v2';
   const SESSION_KEY = 'autofill_pro_active_session';
@@ -76,6 +76,13 @@
 
   function getDisplayName(p) {
     return [p.givenName, p.surname].filter(Boolean).join(' ').trim() || p.passportNumber || 'Unnamed Applicant';
+  }
+
+  function getBirthPlaceFallback(p) {
+    for (const cand of [p.birthPlace, p.permState, p.permCity, p.presentDistrict, p.presentCity]) {
+      if (isRealValue(cand)) return String(cand).trim();
+    }
+    return '';
   }
 
   function inferMissionFromProfile(profile) {
@@ -444,7 +451,7 @@
     { get: (p) => p.surname, wave: 1, selectors: ['#surname', '[name="appl.surname"]', '[name="surname"]'], labelPatterns: [/surname/i, /last\s*name/i] },
     { get: (p) => p.givenName, wave: 1, selectors: ['#given_name', '#applname', '[name="appl.applname"]', '[name="given_name"]'], labelPatterns: [/given\s*name/i, /first\s*name/i] },
     { get: (p) => p.gender, wave: 1, selectors: ['#gender', '#sex', '[name="appl.sex"]', '[name="sex"]'], labelPatterns: [/^gender/i, /^sex$/i] },
-    { get: (p) => p.birthPlace, wave: 1, selectors: ['#birth_place', '#appl_birth_place', '[name="appl.birth_place"]', '[name="birth_place"]'], labelPatterns: [/town\s*\/\s*city\s*of\s*birth/i, /place\s*of\s*birth/i] },
+    { get: (p) => getBirthPlaceFallback(p), wave: 1, selectors: ['#birth_place', '#appl_birth_place', '#birthplace', '[name="appl.birth_place"]', '[name="appl.birthplace"]', '[name="birth_place"]'], labelPatterns: [/town\s*\/\s*city\s*of\s*birth/i, /place\s*of\s*birth/i, /city\s*of\s*birth/i] },
     { get: (p) => p.birthCountry || 'BANGLADESH', wave: 1, selectors: ['#birth_country', '#appl_birth_country', '[name="appl.birth_country"]', '[name="birth_country"]'], labelPatterns: [/country(?:\s*\/\s*region)?\s*of\s*birth/i] },
     { get: (p) => p.nationalId, wave: 1, selectors: ['#nic_no', '[name="appl.nic_no"]', '[name="nic_no"]'], labelPatterns: [/citizenship\s*\/\s*national\s*id/i, /national\s*id/i] },
     { get: (p) => p.religion, wave: 1, selectors: ['#religion', '[name="appl.religion"]', '[name="religion"]'], labelPatterns: [/religion/i] },
@@ -1461,6 +1468,17 @@
         const ok = await fillSelect2VisitingFor(profile.visaType || 'TOURIST VISA');
         if (ok) { filledCount++; break; }
         await sleep(450);
+      }
+    }
+
+    // ---- Step 2 Applicant & Passport Details fallback (ensures Town/City of birth never stays blank!) ----
+    if (window.location.href.toLowerCase().includes('basicdetails') || document.querySelector('#surname, [name="appl.surname"]')) {
+      const scope = document.querySelector('form') || document.body;
+      const bpVal = getBirthPlaceFallback(profile);
+      if (bpVal) {
+        const textInputs = Array.from(scope.querySelectorAll('input[type="text"], input:not([type])')).filter(isElementVisible);
+        const bpInput = textInputs.find((el) => /birth/i.test(el.id + ' ' + el.name + ' ' + getElementLabel(el)) && !/dob|date/i.test(el.id + ' ' + el.name + ' ' + getElementLabel(el)));
+        if (bpInput && !bpInput.value.trim() && setInputValue(bpInput, bpVal)) filledCount++;
       }
     }
 
