@@ -17,8 +17,8 @@
 (function () {
   'use strict';
 
-  if (window.__AUTOFILL_PRO_V424_LOADED__) return;
-  window.__AUTOFILL_PRO_V424_LOADED__ = true;
+  if (window.__AUTOFILL_PRO_V425_LOADED__) return;
+  window.__AUTOFILL_PRO_V425_LOADED__ = true;
 
   const STATE_KEY = 'autofill_pro_state_v2';
   const SESSION_KEY = 'autofill_pro_active_session';
@@ -1558,11 +1558,17 @@
       const scope = document.querySelector('form') || document.body;
       const textInputs = Array.from(scope.querySelectorAll('input[type="text"], input:not([type])')).filter(isElementVisible);
 
-      // 2A. Town/City of birth
+      // 2A. Town/City of birth + Country/Region of birth (BANGLADESH)
       const bpVal = getBirthPlaceFallback(profile);
       if (bpVal) {
         const bpInput = textInputs.find((el) => /birth/i.test(el.id + ' ' + el.name + ' ' + getElementLabel(el)) && !/dob|date/i.test(el.id + ' ' + el.name + ' ' + getElementLabel(el)));
         if (bpInput && !bpInput.value.trim() && setInputValue(bpInput, bpVal)) filledCount++;
+      }
+      const birthCountrySel = Array.from(scope.querySelectorAll('select')).find((s) =>
+        isElementVisible(s) && /country(?:\s*\/\s*region)?\s*of\s*birth/i.test(getElementLabel(s) + ' ' + getElementRightHint(s))
+      );
+      if (birthCountrySel && (!birthCountrySel.value || /select/i.test(birthCountrySel.options[birthCountrySel.selectedIndex]?.text || ''))) {
+        if (setSelectValue(birthCountrySel, profile.birthCountry || 'BANGLADESH')) filledCount++;
       }
 
       // 2B. Main Passport Details: Passport Number, Place of Issue, Date of Issue*, Date of Expiry*
