@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Autofill Pro — Indian Visa</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="app-shell">
+
+    <!-- ==================== LOGIN SCREEN ==================== -->
+    <section id="loginView" class="login-view hidden">
+      <div class="login-hero">
+        <img src="icons/icon48.png" alt="Autofill Pro" class="login-logo" />
+        <h1>Autofill Pro</h1>
+        <p>Indian Visa BGD PDF &amp; Passport AutoFill Suite</p>
+      </div>
+
+      <div class="provider-row">
+        <button type="button" class="provider-btn active" data-provider="google">
+          <span class="prov-dot g-dot">G</span> Gmail
+        </button>
+        <button type="button" class="provider-btn" data-provider="facebook">
+          <span class="prov-dot f-dot">f</span> Facebook
+        </button>
+        <button type="button" class="provider-btn" data-provider="email">
+          <span class="prov-dot e-dot">@</span> Email
+        </button>
+      </div>
+
+      <form id="loginForm" class="login-form">
+        <label>Your Name
+          <input id="loginName" type="text" placeholder="e.g. MD: Akkas Islam" required />
+        </label>
+        <label>Email / Account ID
+          <input id="loginEmail" type="email" placeholder="example@gmail.com" required />
+        </label>
+        <button type="submit" class="btn-primary-blue">Sign In to Autofill Pro</button>
+      </form>
+
+      <div id="savedAccountsWrap" class="saved-accounts hidden">
+        <div class="saved-accounts-title">Quick Switch Saved Account</div>
+        <div id="savedAccountsList" class="saved-accounts-list"></div>
+      </div>
+    </section>
+
+    <!-- ==================== MAIN APP SHELL ==================== -->
+    <div id="appContent" class="hidden">
+
+      <!-- Top Account Bar -->
+      <header class="top-bar">
+        <button id="btnUserPill" class="user-pill" title="Account Settings &amp; Gemini API Key">
+          <span id="userNameText">User</span>
+        </button>
+        <div class="top-right-controls">
+          <span id="providerBadge" class="provider-badge fb" title="Signed in provider">f</span>
+          <button id="btnAddCredit" class="btn-add-credit" title="Add Credits / Subscription">+ Add ৳</button>
+          <button id="btnBalancePill" class="balance-pill" title="Click to manage balance or toggle Owner Free Mode">৳20</button>
+          <button id="btnLogout" class="btn-logout">Logout</button>
+        </div>
+      </header>
+
+      <!-- Main Dashboard View -->
+      <main id="mainView">
+        <!-- BGD PDF vs PASSPORT Pill Switcher -->
+        <div class="mode-switcher">
+          <button class="mode-pill active" data-mode="bgd">BGD PDF</button>
+          <button class="mode-pill passport-pill" data-mode="passport">
+            <span>PASSPORT</span>
+            <span class="off-badge">50% OFF</span>
+          </button>
+        </div>
+
+        <!-- Card 1A: BGD PDF Upload -->
+        <section id="panelBgd" class="card mode-panel active">
+          <div class="card-title-row">
+            <span class="card-title">1. Upload Application PDF</span>
+            <button id="btnTogglePaste" class="text-link-sm">Paste Text</button>
+          </div>
+          <label class="file-dropzone" id="bgdDropzone">
+            <input type="file" id="bgdFileInput" accept=".pdf,application/pdf" />
+            <span class="file-btn-fake">Choose File</span>
+            <span class="file-name" id="bgdFileName">No file chosen</span>
+          </label>
+          <div id="pasteWrap" class="paste-wrap hidden">
+            <textarea id="rawTextInput" rows="3" placeholder="Or paste text copied from BGD PDF / 2-line Passport MRZ (P<BGD...)"></textarea>
+          </div>
+          <button id="btnExtractBgd" class="btn-primary-blue">Extract Data (2 Credits)</button>
+        </section>
+
+        <!-- Card 1B: PASSPORT Upload & AI OCR -->
+        <section id="panelPassport" class="card mode-panel">
+          <div class="card-title-row">
+            <span class="card-title">1. Upload Passport Image / PDF</span>
+            <button id="btnOpenSettingsKey" class="text-link-sm">⚙ OCR Key</button>
+          </div>
+          <label class="file-dropzone" id="passportDropzone">
+            <input type="file" id="passportFileInput" accept="image/*,.pdf,application/pdf" />
+            <span class="file-btn-fake">Choose File</span>
+            <span class="file-name" id="passportFileName">No file chosen</span>
+          </label>
+          <div id="passportPreviewWrap" class="passport-preview-wrap hidden">
+            <img id="passportPreviewImg" alt="Passport preview" />
+          </div>
+          <button id="btnExtractPassport" class="btn-primary-blue">Scan Passport (1 Credit)</button>
+          <div class="mini-note">Auto-reads Passport details via AI OCR (with free Gemini key in ⚙) and opens full 12-section editor + Photo Crop.</div>
+        </section>
+
+        <!-- Card 2: Select Profile to Autofill -->
+        <section class="card">
+          <div class="card-title-row">
+            <span class="card-title">2. Select Profile to Autofill</span>
+            <button id="btnToggleHidden" class="link-indigo">Show Hidden Profiles</button>
+          </div>
+
+          <div class="search-row">
+            <div class="search-wrap">
+              <input type="text" id="searchInput" placeholder="Search by name or passport no..." autocomplete="off" />
+            </div>
+            <button id="btnNewManual" class="btn-new-mini" title="Create New Profile">+ New</button>
+          </div>
+
+          <div id="profileList" class="profile-list"></div>
+
+          <div class="autofill-row">
+            <button id="btnAutofill" class="btn-autofill">AUTOFILL FORM</button>
+            <button id="btnOpenPortal" class="btn-portal" title="Open Indian Visa Online in new tab">🌐</button>
+          </div>
+          <div id="statusBanner" class="status-banner hidden"></div>
+        </section>
+
+        <!-- Bottom Action Bar -->
+        <footer class="bottom-bar">
+          <button id="btnExport" class="btn-foot btn-purple">↑ Export</button>
+          <button id="btnImport" class="btn-foot btn-teal">↓ Import</button>
+          <input type="file" id="importFileInput" accept=".json,application/json" class="hidden" />
+          <button id="btnSidePanel" class="btn-foot btn-indigo">◫ Side Panel</button>
+        </footer>
+
+        <div class="stats-footer">
+          <span id="transferStats">Exported: 0 • Imported: 0</span>
+          <button id="btnOpenSettings" class="text-link-sm">⚙ Settings &amp; Inspector</button>
+        </div>
+      </main>
+    </div>
+
+    <!-- ==================== RECHARGE / CREDITS MODAL ==================== -->
+    <div id="rechargeModal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>Add Credits / Subscription</h3>
+          <button id="btnCloseRecharge" class="btn-text-close">✕</button>
+        </div>
+
+        <label class="owner-toggle-box">
+          <input type="checkbox" id="chkOwnerFreeMode" />
+          <div>
+            <strong>Owner Unlimited Mode (Free)</strong>
+            <div class="mini-note">Turn ON for personal use (0 credits deducted). Turn OFF to test/use the ৳ credit wallet.</div>
+          </div>
+        </label>
+
+        <div class="pkg-grid">
+          <button type="button" class="pkg-card" data-amount="10">
+            <span class="pkg-price">৳10</span>
+            <span class="pkg-desc">5 BGD / 10 PP</span>
+          </button>
+          <button type="button" class="pkg-card" data-amount="20">
+            <span class="pkg-price">৳20</span>
+            <span class="pkg-desc">10 BGD / 20 PP</span>
+          </button>
+          <button type="button" class="pkg-card popular" data-amount="50">
+            <span class="pkg-tag">POPULAR</span>
+            <span class="pkg-price">৳50</span>
+            <span class="pkg-desc">25 BGD / 50 PP</span>
+          </button>
+          <button type="button" class="pkg-card" data-amount="100">
+            <span class="pkg-price">৳100</span>
+            <span class="pkg-desc">50 BGD / 100 PP</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== SETTINGS & INSPECTOR MODAL ==================== -->
+    <div id="settingsModal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>Settings &amp; Page Inspector</h3>
+          <button id="btnCloseSettings" class="btn-text-close">✕</button>
+        </div>
+
+        <div class="settings-section">
+          <label class="field-lbl">Gemini API Key (Optional — For AI Passport &amp; Visa Photo OCR)
+            <input type="password" id="geminiApiKeyInput" placeholder="AIzaSy... (Free from aistudio.google.com)" />
+          </label>
+          <button id="btnSaveSettings" class="btn-primary-blue" style="margin-top:6px;">Save Settings</button>
+        </div>
+
+        <div class="settings-section">
+          <div class="card-title-row">
+            <span class="card-title" style="font-size:12.5px;">Live Page Field Inspector</span>
+            <button id="btnScanPage" class="btn-mini-blue">Scan Active Tab</button>
+          </div>
+          <div id="inspectorOutput" class="inspector-box">Open Indian Visa form tab and click "Scan Active Tab".</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script src="lib/pdf-extractor.js"></script>
+  <script src="lib/visa-parser.js"></script>
+  <script src="lib/passport-tools.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

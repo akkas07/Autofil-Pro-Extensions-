@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Autofill Pro — Local 4-Step Indian Visa Test Form</title>
+  <style>
+    body { font-family: "Segoe UI", Arial, sans-serif; background: #f1f5f9; margin: 0; padding: 24px; color: #1e293b; }
+    .container { max-width: 820px; margin: 0 auto; background: #fff; border-radius: 12px; padding: 24px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+    h1 { font-size: 20px; margin: 0 0 6px; color: #0f172a; }
+    .sub { color: #64748b; font-size: 13px; margin-bottom: 18px; }
+    .steps { display: flex; gap: 8px; margin-bottom: 20px; }
+    .step-btn { flex: 1; padding: 10px; border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 12.5px; }
+    .step-btn.active { background: #4f46e5; color: #fff; border-color: #4f46e5; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    table { width: 100%; border-collapse: collapse; }
+    td { padding: 8px 6px; border-bottom: 1px solid #f1f5f9; font-size: 13px; }
+    td:first-child { width: 42%; font-weight: 600; color: #334155; }
+    input[type="text"], input[type="email"], select { width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; box-sizing: border-box; }
+    .captcha-box { background: #fef3c7; border: 1px dashed #d97706; padding: 9px; border-radius: 8px; font-size: 12px; color: #92400e; }
+    .nav-row { margin-top: 16px; display: flex; justify-content: flex-end; gap: 10px; }
+    .btn { padding: 10px 18px; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; background: #16a34a; color: #fff; }
+    #photoOut { max-width: 140px; border-radius: 8px; margin-top: 8px; border: 1px solid #cbd5e1; display: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Autofill Pro — Local Indian Visa Test Form</h1>
+    <div class="sub">Open <strong>Autofill Pro</strong> Side Panel, select a profile, and click <strong>AUTOFILL FORM</strong> on each step!</div>
+
+    <div class="steps">
+      <button class="step-btn active" onclick="showStep(1)">1. Registration</button>
+      <button class="step-btn" onclick="showStep(2)">2. Personal &amp; Passport</button>
+      <button class="step-btn" onclick="showStep(3)">3. Family &amp; Visa</button>
+      <button class="step-btn" onclick="showStep(4)">4. Photo Upload</button>
+    </div>
+
+    <!-- STEP 1 -->
+    <div id="panel1" class="panel active">
+      <table>
+        <tr><td>Country/Region you are applying visa from</td>
+          <td><select id="countrycode" name="countrycode"><option value="">Select Country</option><option value="BGD">BANGLADESH</option></select></td>
+        </tr>
+        <tr><td>Indian Mission/Office</td>
+          <td><select id="missioncode" name="missioncode"><option value="">Select Mission (Choose Country First)</option></select></td>
+        </tr>
+        <tr><td>Nationality</td>
+          <td><select id="nationality_id" name="nationality"><option value="">Select Nationality</option><option value="BGD">BANGLADESH</option></select></td>
+        </tr>
+        <tr><td>Date of Birth (DD/MM/YYYY)</td><td><input type="text" id="dob_id" name="dob" /></td></tr>
+        <tr><td>Email ID</td><td><input type="email" id="email_id" name="email" /></td></tr>
+        <tr><td>Re-enter Email ID</td><td><input type="email" id="reemail_id" name="reemail" /></td></tr>
+        <tr><td>Expected Date of Arrival</td><td><input type="text" id="journeydate" name="journeydate" /></td></tr>
+        <tr><td>Visa Type</td>
+          <td><select id="visa_type_id" name="visa_type"><option value="">Select Visa Type</option><option value="T">TOURIST VISA</option><option value="M">MEDICAL VISA</option><option value="B">BUSINESS VISA</option><option value="S">STUDENT VISA</option><option value="D">DOUBLE ENTRY</option></select></td>
+        </tr>
+        <tr><td>Purpose</td>
+          <td><select id="purpose_id" name="purpose"><option value="">Select Purpose (Choose Visa Type First)</option></select></td>
+        </tr>
+        <tr><td>Access Code (CAPTCHA — Manual Only)</td>
+          <td>
+            <input type="text" id="captchacode" name="captchacode" placeholder="Extension intentionally skips this" />
+            <div class="captcha-box" style="margin-top:6px;">Security check: Autofill never touches CAPTCHA fields.</div>
+          </td>
+        </tr>
+      </table>
+      <div class="nav-row"><button class="btn" onclick="showStep(2)">Next: Step 2 →</button></div>
+    </div>
+
+    <!-- STEP 2 -->
+    <div id="panel2" class="panel">
+      <table>
+        <tr><td>Surname</td><td><input type="text" id="surname" name="appl.surname" /></td></tr>
+        <tr><td>Given Name(s)</td><td><input type="text" id="applname" name="appl.applname" /></td></tr>
+        <tr><td>Gender</td><td><select id="sex" name="appl.sex"><option value="">Select</option><option value="M">Male</option><option value="F">Female</option></select></td></tr>
+        <tr><td>Town/City of Birth</td><td><input type="text" id="birth_place" name="appl.birth_place" /></td></tr>
+        <tr><td>Country of Birth</td><td><input type="text" id="birth_country" name="appl.birth_country" /></td></tr>
+        <tr><td>Citizenship/National ID No.</td><td><input type="text" id="nic_no" name="appl.nic_no" /></td></tr>
+        <tr><td>Religion</td><td><input type="text" id="religion" name="appl.religion" /></td></tr>
+        <tr><td>Visible Identification Marks</td><td><input type="text" id="visual_mark" name="appl.visual_mark" /></td></tr>
+        <tr><td>Educational Qualification</td><td><input type="text" id="edu_code" name="appl.edu_code" /></td></tr>
+        <tr><td>Passport Number</td><td><input type="text" id="passport_number" name="appl.passport_number" /></td></tr>
+        <tr><td>Place of Issue</td><td><input type="text" id="passport_issue_place" name="appl.passport_issue_place" /></td></tr>
+        <tr><td>Date of Issue</td><td><input type="text" id="passport_issue_date" name="appl.passport_issue_date" /></td></tr>
+        <tr><td>Date of Expiry</td><td><input type="text" id="passport_expiry_date" name="appl.passport_expiry_date" /></td></tr>
+      </table>
+      <div class="nav-row"><button class="btn" onclick="showStep(3)">Next: Step 3 →</button></div>
+    </div>
+
+    <!-- STEP 3 -->
+    <div id="panel3" class="panel">
+      <table>
+        <tr><td>House No./Street</td><td><input type="text" id="pres_add1" name="appl.pres_add1" /></td></tr>
+        <tr><td>Village/Town/City</td><td><input type="text" id="pres_add2" name="appl.pres_add2" /></td></tr>
+        <tr><td>State/Province/District</td><td><input type="text" id="pres_add3" name="appl.pres_add3" /></td></tr>
+        <tr><td>Postal/Zip Code</td><td><input type="text" id="pincode" name="appl.pincode" /></td></tr>
+        <tr><td>Mobile No.</td><td><input type="text" id="mobile" name="appl.mobile" /></td></tr>
+        <tr><td>Permanent Address Same as Present</td><td><input type="checkbox" id="sameAddress_id" name="sameAddress" /></td></tr>
+        <tr><td>Father's Name</td><td><input type="text" id="fthrname" name="appl.fthrname" /></td></tr>
+        <tr><td>Mother's Name</td><td><input type="text" id="mother_name" name="appl.mother_name" /></td></tr>
+        <tr><td>Marital Status</td><td><select id="marital_status" name="appl.marital_status"><option value="">Select</option><option value="S">Single</option><option value="M">Married</option></select></td></tr>
+        <tr><td>Present Occupation</td><td><input type="text" id="occupation" name="appl.occupation" /></td></tr>
+        <tr><td>Employer Name / Business</td><td><input type="text" id="empname" name="appl.empname" /></td></tr>
+        <tr><td>Designation</td><td><input type="text" id="emp_designation" name="appl.emp_designation" /></td></tr>
+        <tr><td>Places likely to be visited</td><td><input type="text" id="place_visit1" name="appl.place_visit1" /></td></tr>
+        <tr><td>Port of Arrival in India</td><td><input type="text" id="entry_port" name="appl.entry_port" /></td></tr>
+        <tr><td>Reference Name in India</td><td><input type="text" id="nameofsponsor_ind" name="appl.nameofsponsor_ind" /></td></tr>
+        <tr><td>Reference Name in Bangladesh</td><td><input type="text" id="nameofsponsor_msn" name="appl.nameofsponsor_msn" /></td></tr>
+      </table>
+      <div class="nav-row"><button class="btn" onclick="showStep(4)">Next: Step 4 (Photo) →</button></div>
+    </div>
+
+    <!-- STEP 4: PHOTO UPLOAD -->
+    <div id="panel4" class="panel">
+      <table>
+        <tr>
+          <td>Upload Applicant Photo (2×2 inch JPEG)</td>
+          <td>
+            <input type="file" id="photo_upload" name="photo_upload" accept="image/jpeg,image/png" />
+            <div id="photoStatus" style="font-size:12px;color:#059669;margin-top:6px;"></div>
+            <img id="photoOut" alt="Auto-attached applicant photo" />
+          </td>
+        </tr>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    function showStep(n) {
+      document.querySelectorAll('.panel').forEach((p, idx) => p.classList.toggle('active', idx + 1 === n));
+      document.querySelectorAll('.step-btn').forEach((b, idx) => b.classList.toggle('active', idx + 1 === n));
+    }
+
+    document.getElementById('countrycode').addEventListener('change', (e) => {
+      const mission = document.getElementById('missioncode');
+      mission.innerHTML = '<option value="">Select Mission</option>';
+      if (e.target.value === 'BGD') {
+        ['BANGLADESH-DHAKA', 'BANGLADESH-CHITTAGONG', 'BANGLADESH-RAJSHAHI', 'BANGLADESH-SYLHET', 'BANGLADESH-KHULNA'].forEach((m) => {
+          const opt = document.createElement('option');
+          opt.value = m; opt.textContent = m; mission.appendChild(opt);
+        });
+      }
+    });
+
+    document.getElementById('visa_type_id').addEventListener('change', (e) => {
+      const purpose = document.getElementById('purpose_id');
+      purpose.innerHTML = '<option value="">Select Purpose</option>';
+      const map = { T: ['TOURISM', 'SIGHTSEEING'], M: ['MEDICAL TREATMENT'], B: ['BUSINESS'], S: ['HIGHER EDUCATION'] };
+      (map[e.target.value] || []).forEach((p) => {
+        const opt = document.createElement('option');
+        opt.value = p; opt.textContent = p; purpose.appendChild(opt);
+      });
+    });
+
+    document.getElementById('photo_upload').addEventListener('change', (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      document.getElementById('photoStatus').textContent = `✅ Auto-attached: ${f.name} (${Math.round(f.size / 1024)} KB)`;
+      const img = document.getElementById('photoOut');
+      img.src = URL.createObjectURL(f);
+      img.style.display = 'block';
+    });
+  </script>
+</body>
+</html>

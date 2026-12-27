@@ -1,0 +1,62 @@
+{
+  "manifest_version": 3,
+  "name": "Autofill Pro — Indian Visa Assistant",
+  "version": "3.2.0",
+  "description": "Indian Visa Autofill Pro for indianvisa-bangladesh.nic.in & indianvisaonline.gov.in with (X,Y) table BGD PDF + photo extraction, Gemini AI A-to-Z PDF/Passport OCR, auto multi-page autofill, and 12-section profile editor.",
+  "permissions": [
+    "storage",
+    "activeTab",
+    "scripting",
+    "sidePanel"
+  ],
+  "host_permissions": [
+    "https://indianvisa-bangladesh.nic.in/*",
+    "https://*.indianvisa-bangladesh.nic.in/*",
+    "https://indianvisaonline.gov.in/*",
+    "https://*.indianvisaonline.gov.in/*",
+    "https://*.ivacbd.com/*",
+    "https://generativelanguage.googleapis.com/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*",
+    "file:///*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Autofill Pro — Indian Visa",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "side_panel": {
+    "default_path": "popup.html"
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://indianvisa-bangladesh.nic.in/*",
+        "https://*.indianvisa-bangladesh.nic.in/*",
+        "https://indianvisaonline.gov.in/*",
+        "https://*.indianvisaonline.gov.in/*",
+        "https://*.ivacbd.com/*",
+        "http://localhost/*",
+        "http://127.0.0.1/*",
+        "file:///*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": true
+    }
+  ]
+}

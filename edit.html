@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Edit Profile — Autofill Pro</title>
+  <link rel="stylesheet" href="edit.css" />
+</head>
+<body>
+  <div class="page-wrap">
+    <div class="editor-shell">
+
+      <!-- Top Header -->
+      <header class="page-header">
+        <div class="header-top">
+          <h1>Edit Profile:</h1>
+          <div id="headerProfileName" class="profile-title-blue">NEW PROFILE</div>
+        </div>
+        <div class="header-actions">
+          <span id="saveToast" class="save-toast hidden">✅ Saved Changes!</span>
+          <button type="button" id="btnSaveTop" class="btn-purple-primary">Save Changes</button>
+        </div>
+      </header>
+
+      <!-- Optional Passport Scan Reference Strip (shown when coming from PASSPORT upload) -->
+      <div id="passportRefBanner" class="passport-ref-banner hidden">
+        <img id="passportRefImg" alt="Uploaded Passport" />
+        <div class="ref-meta">
+          <strong>Uploaded Passport Reference</strong>
+          <span>Click image to zoom in/out while verifying details below.</span>
+        </div>
+      </div>
+
+      <form id="fullProfileForm" autocomplete="off">
+
+        <!-- 1. PERSONAL DETAILS -->
+        <section class="section-block" data-section="personal">
+          <div class="section-head">
+            <div class="section-title"><span class="accent-bar"></span>PERSONAL DETAILS</div>
+            <span class="avail-pill" id="badge_personal">● ✓ Available</span>
+          </div>
+
+          <div class="photo-center-card">
+            <div class="photo-frame">
+              <img id="photoPreview" class="hidden" alt="Applicant Photo" />
+              <div id="photoEmpty" class="photo-empty">No Photo<br/><span>2×2 inch JPEG</span></div>
+            </div>
+            <label class="btn-purple-full">
+              Change Photo
+              <input type="file" id="photoInput" accept="image/*" class="hidden" />
+            </label>
+            <button type="button" id="btnCropPhoto" class="btn-soft-full">Crop Photo</button>
+          </div>
+
+          <div class="field-card grid-2">
+            <label>SURNAME<input id="f_surname" placeholder="e.g. BAIDYA" /></label>
+            <label>GIVEN NAME<input id="f_givenName" placeholder="e.g. SAJIB" /></label>
+
+            <label>GENDER
+              <select id="f_gender">
+                <option value="MALE">MALE</option>
+                <option value="FEMALE">FEMALE</option>
+                <option value="TRANSGENDER">TRANSGENDER</option>
+              </select>
+            </label>
+            <label>DATE OF BIRTH (DD/MM/YYYY)
+              <div class="date-wrap">
+                <input id="f_dob" placeholder="10/10/1985" />
+                <input type="date" class="date-native" data-target="f_dob" title="Pick date" />
+              </div>
+            </label>
+
+            <label>PLACE OF BIRTH (TOWN/CITY)<input id="f_birthPlace" placeholder="e.g. SUNAMGANJ" /></label>
+            <label>PLACE OF BIRTH (COUNTRY)
+              <select id="f_birthCountry">
+                <option value="BANGLADESH">BANGLADESH</option>
+                <option value="INDIA">INDIA</option>
+                <option value="UNITED KINGDOM">UNITED KINGDOM</option>
+                <option value="UNITED STATES">UNITED STATES</option>
+                <option value="SAUDI ARABIA">SAUDI ARABIA</option>
+                <option value="UAE">UAE</option>
+                <option value="OTHER">OTHER</option>
+              </select>
+            </label>
+
+            <label>CITIZENSHIP / NATIONAL ID NO<input id="f_nationalId" placeholder="e.g. 3281648398" /></label>
+            <label>RELIGION
+              <select id="f_religion">
+                <option value="ISLAM">ISLAM</option>
+                <option value="HINDU">HINDU</option>
+                <option value="CHRISTIAN">CHRISTIAN</option>
+                <option value="BUDDHISM">BUDDHISM</option>
+                <option value="SIKH">SIKH</option>
+                <option value="OTHERS">OTHERS</option>
+              </select>
+            </label>
+
+            <label>VISIBLE IDENTIFICATION MARKS<input id="f_visibleMark" placeholder="NILL" /></label>
+            <label>EDUCATIONAL QUALIFICATION
+              <select id="f_education">
+                <option value="GRADUATE">GRADUATE</option>
+                <option value="POST GRADUATE">POST GRADUATE</option>
+                <option value="HIGHER SECONDARY">HIGHER SECONDARY</option>
+                <option value="MATRICULATION">MATRICULATION</option>
+                <option value="BELOW MATRICULATION">BELOW MATRICULATION</option>
+                <option value="PROFESSIONAL">PROFESSIONAL</option>
+                <option value="ILLITERATE">ILLITERATE</option>
+                <option value="NA BEING MINOR">NA BEING MINOR</option>
+                <option value="OTHERS">OTHERS</option>
+              </select>
+            </label>
+
+            <label>NATIONALITY (ACQUIRED BY)
+              <input id="f_nationalityBy" list="natByList" placeholder="BY BIRTH" />
+              <datalist id="natByList">
+                <option value="BY BIRTH"></option>
+                <option value="NATURALIZATION"></option>
+              </datalist>
+            </label>
+          </div>
+        </section>
+
+        <!-- 2. PASSPORT DETAILS -->
+        <section class="section-block" data-section="passport">
+          <div class="section-head">
+            <div class="section-title"><span class="accent-bar"></span>PASSPORT DETAILS</div>
+            <span class="avail-pill" id="badge_passport">● ✓ Available</span>
+          </div>
+          <div class="field-card grid-2">
+            <label>PASSPORT NO.<input id="f_passportNumber" placeholder="e.g. A18040321" /></label>
+            <label>PASSPORT PLACE OF ISSUE<input id="f_passportIssuePlace" placeholder="DHAKA" /></label>
+            <label>PASSPORT ISSUE DATE (DD/MM/YYYY)
+              <div class="date-wrap">
+                <input id="f_passportIssueDate" placeholder="27/02/2025" />
+                <input type="date" class="date-native" data-target="f_passportIssueDate" title="Pick date" />
+              </div>
+            </label>
+            <label>PASSPORT EXPIRY DATE (DD/MM/YYYY)
+              <div class="date-wrap">
+                <input id="f_passportExpiryDate" placeholder="26/02/2035" />
+                <input type="date" class="date-native" data-target="f_passportExpiryDate" title="Pick date" />
+              </div>
+            </label>
+          </div>
+        </section>
+
+        <!-- 3. CONTACT DETAILS (PRESENT) -->
+        <section class="section-block" data-section="present">
+          <div class="section-head">
+            <div class="section-title"><span class="accent-bar"></span>CONTACT DETAILS (PRESENT)</div>
+            <span class="avail-pill" id="badge_present">● ✓ Available</span>
+          </div>
+          <div class="field-card grid-2">
+            <label>HOUSE NO./STREET<input id="f_presentHouse" placeholder="e.g. WEST GHUGARKUL, GHUGARKUL" /></label>
+            <label>VILLAGE/TOWN/CITY<input id="f_presentCity" placeholder="e.g. GOLAPGONJ, RANOKELI UTTAR" /></label>
+            <label>PRESENT CITY/TOWN (DISTRICT)<input id="f_presentDistrict" placeholder="e.g. SYLHET" /></label>
+            <label>PRESENT COUNTRY
+              <select id="f_presentCountry">
+                <option value="BANGLADESH">BANGLADESH</option>
+                <option value="INDIA">INDIA</option>
+                <option value="OTHER">OTHER</option>
+              </select>
+            </label>
+            <label>PINCODE<input id="f_presentPostal" placeholder="e.g. 3160" /></label>
+            <label>PHONE NO<input id="f_presentPhone" placeholder="e.g. 01627064777" /></label>
+            <label>ISD CODE<input id="f_isdCode" placeholder="880" /></label>
+            <label>MOBILE NO<input id="f_presentMobile" placeholder="e.g. 1627064777" /></label>
+            <label>EMAIL ADDRESS<input id="f_email" placeholder="e.g. EXAMPLE@GMAIL.COM" /></label>
+          </div>
+        </section>
+
+        <!-- 4. CONTACT DETAILS (PERMANENT) -->
+        <section class="section-block" data-section="permanent">
+          <div class="section-head">
+            <div class="section-title"><span class="accent-bar"></span>CONTACT DETAILS (PERMANENT)</div>
+            <div class="section-head-right">
+              <label class="inline-check"><input type="checkbox" id="f_sameAddress" /> Same as Present</label>
+              <span class="avail-pill" id="badge_permanent">● ✓ Available</span>
+            </div>
+          </div>
+          <div class="field-card grid-2">
+            <label>HOUSE NO./STREET<input id="f_permHouse" placeholder="e.g. IBRAHIMPUR" /></label>
+            <label>VILLAGE/TOWN/CITY<input id="f_permCity" placeholder="e.g. SUNAMGANJ SADAR" /></label>
+            <label>STATE/PROVINCE/DISTRICT<input id="f_permState" placeholder="e.g. SUNAMGANJ" /></label>
+          </div>
+        </section>
+
+        <!-- 5. FAMILY DETAILS -->
+        <section class="section-block" data-section="family">
+          <div class="section-head">
+            <div class="section-title"><span class="accent-bar"></span>FAMILY DETAILS</div>
+            <span class="avail-pill" id="badge_family">● ✓ Available</span>
+          </div>
+          <div class="field-card grid-2">
+            <label>FATHER'S NAME<input id="f_fatherName" placeholder="e.g. SOMORENDRA BAIDYA" /></label>
+            <label>FATHER'S NATIONALITY
+              <select id="f_fatherNationality">
+                <option value="BANGLADESH">BANGLADESH</option>
+                <option value="INDIA">INDIA</option>
+                <option value="OTHER">OTHER</option>
+              </select>
+            </label>
+            <label>FATHER'S PLACE OF BIRTH<input id="f_fatherBirthPlace" placeholder="e.g. SUNAMGANJ" /></label>
+            <label>MOTHER'S NAME<input id="f_motherName" placeholder="e.g. SATHI RANI BAIDYA" /></label>
+            <label>MOTHER'S NATIONALITY
+              <select id="f_motherNationality">
+                <option value="BANGLADESH">BANGLADESH</option>
+                <option value="INDIA">INDIA</option>
+                <option value="OTHER">OTHER</option>
+              </select>
+            </label>
+            <label>MOTHER'S PLACE OF BIRTH<input id="f_motherBirthPlace" placeholder="e.g. SUNAMGANJ" /></label>
+            <label>MARITAL STATUS (0=MARRIED, 1=SINGLE)
+              <select id="f_maritalStatus">
+                <option value="1">1 (SINGLE)</option>
+                <option value="0">0 (MARRIED)</option>
+                <option value="DIVORCED">DIVORCED</option>
+                <option value="WIDOWED">WIDOWED</option>
+              </select>
+            </label>
+            <label>SPOUSE'S NAME<input id="f_spouseName" placeholder="NILL" /></label>
+            <label>SPOUSE'S PLACE OF BIRTH<input id="f_spouseBirthPlace" placeholder="NILL" /></label>
+            <label>GRANDPARENTS FROM PAKISTAN? (YES/NO)
+              <select id="f_pakistanHeritage">
+                <option value="NO">NO</option>
+                <option value="YES">YES</option>
+              </select>
+            </label>
+          </div>
+        </section>
+
+        <!-- 6. PROFESSION DETAILS -->
+        <section class="section-block" data-section="profession">
+          <div class="section-head">
+            <div class="section-title"><span class="accent-bar"></span>PROFESSION DETAILS</div>
+            <span class="avail-pill" id="badge_profession">● ✓ Available</span>
+          </div>
+          <div class="field-card grid-2">
+            <label>PRESENT OCCUPATION
+              <select id="f_occupation">
+                <option value="BUSINESS PERSON">BUSINESS PERSON</option>
+                <option value="PRIVATE SERVICE">PRIVATE SERVICE</option>
+                <option value="GOVT SERVICE">GOVT SERVICE</option>
+                <option value="STUDENT">STUDENT</option>
+                <option value="HOUSE WIFE">HOUSE WIFE</option>
+                <option value="DOCTOR">DOCTOR</option>
+                <option value="ENGINEER">ENGINEER</option>
+                <option value="TEACHER">TEACHER</option>
+                <option value="LAWYER">LAWYER</option>
+                <option value="FARMER">FARMER</option>
+                <option value="WORKER">WORKER</option>
+                <option value="RETIRED">RETIRED</option>
+                <option value="UN-EMPLOYED">UN-EMPLOYED</option>
+                <option value="OTHERS">OTHERS</option>
+              </select>
+            </label>
+            <label>EMPLOYER NAME/BUSINESS<input id="f_employerName" placeholder="e.g. BABY SHOP" /></label>
+            <label>DESIGNATION<input id="f_designation" placeholder="e.g. OWNER" /></label>
+            <label>EMPLOYER ADDRESS<input id="f_employerAddress" placeholder="Office / Business Address" /></label>
+            <label>EMPLOYER PHONE<input id="f_employerPhone" placeholder="e.g. 01601120132" /></label>
+          </div>
+        </section>
+
+        <!-- 7. VISA DETAILS (MEDICAL) -->
+        <section class="section-block" data-section="medical">
+          <div class="section-head">
+            <div class="section-title"><span class="accent-bar"></span>VISA DETAILS (MEDICAL)</div>
+            <span class="avail-pill muted" id="badge_medical">Optional</span>
+          </div>
+          <div class="field-card grid-2">
+            <label>MEDICAL INVITATION NUMBER
+              <div class="inline-btn-wrap">
+                <input id="f_medInvitationNo" placeholder="e.g. M180526LM912" />
+                <label class="btn-purple-sm">
+                  Upload PDF
+                  <input type="file" id="medPdfInput" accept=".pdf,application/pdf" class="hidden" />
+                </label>
+              </div>
+            </label>
+            <label>HOSPITAL NAME<input id="f_hospitalName" placeholder="NILL" /></label>
+            <label>HOSPITAL ADDRESS<input id="f_hospitalAddress" placeholder="NILL" /></label>
+            <label>DOCTOR NAME<input id="f_doctorName" placeholder="NILL" /></label>
+            <label>HOSPITAL PHONE<input id="f_hospitalPhone" placeholder="NILL" /></label>
+            <label>HOSPITAL EMAIL<input id="f_hospitalEmail" placeholder="NILL" /></label>
+            <label>ILLNESS<input id="f_illness" placeholder="NILL" /></label>
+          </div>
+        </section>
+
+        <!-- 8. MEDICAL PATIENT DETAILS (FOR MEDICAL ATTENDANCE) -->
+        <section class="section-block" data-section="patient">
+          <div class="section-head">
+            <div class="section-title"><span class="accent-bar"></span>MEDICAL PATIENT DETAILS (FOR MEDICAL ATTENDANCE)</div>
+            <span class="avail-pill muted" id="badge_patient">Optional</span>
+          </div>
+          <div class="field-card grid-2">
+            <label>PATIENT NAME<input id="f_patientName" placeholder="e.g. ABDUL KUDDUS" /></label>
+            <label>DATE OF BIRTH (DD/MM/YYYY)
+              <div class="date-wrap">
+                <input id="f_patientDob" placeholder="e.g. 05/11/2014" />
+                <input type="date" class="date-native" data-target="f_patientDob" title="Pick date" />
+              </div>
+            </label>
+            <label>NATIONALITY
+              <select id="f_patientNationality">
+                <option value="BANGLADESH">BANGLADESH</option>
+                <option value="INDIA">INDIA</option>
+                <option value="OTHER">OTHER</option>
+              </select>
+            </label>
+            <label>PASSPORT NO<input id="f_patientPassportNo" placeholder="e.g. BP1024145" /></label>
+            <label>APPLICATION ID<input id="f_patientApplicationId" placeholder="e.g. BGDD15424787" /></label>
+          </div>
+        </section>
+
+        <!-- 9. VISA DETAILS (GENERAL) -->
+        <section class="section-block" data-section="visaGeneral">
+          <div class="section-head">
+            <div class="section-title"><span class="accent-bar"></span>VISA DETAILS (GENERAL)</div>
+            <span class="avail-pill" id="badge_visaGeneral">● ✓ Available</span>
+          </div>
+          <div class="field-card grid-2">
+            <label>
+              <span>INDIAN MISSION/OFFICE <em class="from-profile-tag">From Profile</em></span>
+              <select id="f_indianMission">
+                <option value="BANGLADESH-DHAKA">BANGLADESH-DHAKA</option>
+                <option value="BANGLADESH-SYLHET">BANGLADESH-SYLHET</option>
+                <option value="BANGLADESH-CHITTAGONG">BANGLADESH-CHITTAGONG</option>
+                <option value="BANGLADESH-RAJSHAHI">BANGLADESH-RAJSHAHI</option>
+                <option value="BANGLADESH-KHULNA">BANGLADESH-KHULNA</option>
+              </select>
+            </label>
+            <label>VISA DURATION (MONTHS)<input id="f_visaDurationMonths" placeholder="12" /></label>
+
+            <label>VISA TYPE
+              <select id="f_visaType">
+                <option value="TOURIST VISA">TOURIST VISA</option>
+                <option value="MEDICAL VISA">MEDICAL VISA</option>
+                <option value="MEDICAL ATTENDANT VISA">MEDICAL ATTENDANT VISA</option>
+                <option value="BUSINESS VISA">BUSINESS VISA</option>
+                <option value="STUDENT VISA">STUDENT VISA</option>
+                <option value="DOUBLE ENTRY">DOUBLE ENTRY</option>
+                <option value="TRANSIT VISA">TRANSIT VISA</option>
+                <option value="CONFERENCE VISA">CONFERENCE VISA</option>
+              </select>
+            </label>
+            <label>VISA PURPOSE / SUB-TYPE<input id="f_visaPurpose" placeholder="TOURISM / MEDICAL TREATMENT" /></label>
+
+            <label>EXPECTED DATE OF JOURNEY (DD/MM/YYYY)
+              <div class="date-wrap">
+                <input id="f_expectedArrivalDate" placeholder="30/12/2026" />
+                <input type="date" class="date-native" data-target="f_expectedArrivalDate" title="Pick date" />
+              </div>
+            </label>
+            <label>NO. OF ENTRIES
+              <select id="f_noOfEntries">
+                <option value="MULTIPLE">MULTIPLE</option>
+                <option value="DOUBLE">DOUBLE</option>
+                <option value="SINGLE">SINGLE</option>
+              </select>
+            </label>
+
+            <label>PORT OF ARRIVAL
+              <select id="f_portOfArrival">
+                <option value="BY AIR/ HARIDASPUR">BY AIR/ HARIDASPUR</option>
+                <option value="HARIDASPUR">HARIDASPUR</option>
+                <option value="KOLKATA AIRPORT">KOLKATA AIRPORT</option>
+                <option value="DELHI AIRPORT">DELHI AIRPORT</option>
+                <option value="MUMBAI AIRPORT">MUMBAI AIRPORT</option>
+                <option value="CHENNAI AIRPORT">CHENNAI AIRPORT</option>
+                <option value="AGARTALA">AGARTALA</option>
+                <option value="DAWKI">DAWKI</option>
+                <option value="CHANGARABANDHA">CHANGARABANDHA</option>
+                <option value="GEDE RAIL">GEDE RAIL</option>
+                <option value="SUTARKANDI">SUTARKANDI</option>
+                <option value="HILI">HILI</option>
+              </select>
+            </label>
+            <label>PORT OF EXIT
+              <select id="f_portOfExit">
+                <option value="BY AIR/ HARIDASPUR">BY AIR/ HARIDASPUR</option>
+                <option value="HARIDASPUR">HARIDASPUR</option>
+                <option value="KOLKATA AIRPORT">KOLKATA AIRPORT</option>
+                <option value="DELHI AIRPORT">DELHI AIRPORT</option>
+                <option value="MUMBAI AIRPORT">MUMBAI AIRPORT</option>
+                <option value="CHENNAI AIRPORT">CHENNAI AIRPORT</option>
+                <option value="AGARTALA">AGARTALA</option>
+                <option value="DAWKI">DAWKI</option>
+                <option value="CHANGARABANDHA">CHANGARABANDHA</option>
+                <option value="GEDE RAIL">GEDE RAIL</option>
+                <option value="SUTARKANDI">SUTARKANDI</option>
+                <option value="HILI">HILI</option>
+              </select>
+            </label>
+
+            <label class="full">PLACES TO BE VISITED<input id="f_placesToVisit" placeholder="e.g. KOLKATA, SIKKIM, DARJEELING" /></label>
+          </div>
+        </section>
+
+        <!-- 10. PREVIOUS VISIT DETAILS -->
+        <section class="section-block" data-section="prevVisit">
+          <div class="section-head">
+            <div class="section-title"><span class="accent-bar"></span>PREVIOUS VISIT DETAILS</div>
+            <label class="btn-purple-sm">
+              Upload Visa
+              <input type="file" id="prevVisaInput" accept="image/*,.pdf" class="hidden" />
+            </label>
+          </div>
+          <div class="field-card grid-2">
+            <div class="stacked-inputs">
+              <label>PREVIOUS STAY ADDRESS
+                <input id="f_prevStayAddr1" placeholder="Address line 1 (max 35 chars)" maxlength="35" />
+              </label>
+              <input id="f_prevStayAddr2" placeholder="Address line 2 (max 35 chars)" maxlength="35" />
+              <input id="f_prevStayAddr3" placeholder="Address line 3 (max 35 chars)" maxlength="35" />
+            </div>
+            <label>CITIES VISITED<input id="f_prevVisitCities" placeholder="e.g. KOLKATA" /></label>
+
+            <label>PREVIOUS VISA NO.<input id="f_prevVisaNo" placeholder="e.g. VL2048406" /></label>
+            <label>PREVIOUS VISA TYPE ID
+              <select id="f_prevVisaType">
+                <option value="TOURIST VISA">TOURIST VISA</option>
+                <option value="MEDICAL VISA">MEDICAL VISA</option>
+                <option value="MEDICAL ATTENDANT VISA">MEDICAL ATTENDANT VISA</option>
+                <option value="BUSINESS VISA">BUSINESS VISA</option>
+                <option value="STUDENT VISA">STUDENT VISA</option>
+                <option value="DOUBLE ENTRY">DOUBLE ENTRY</option>
+                <option value="TRANSIT VISA">TRANSIT VISA</option>
+              </select>
+            </label>
+
+            <label>PREVIOUS VISA PLACE OF ISSUE<input id="f_prevVisaPlace" placeholder="e.g. DHAKA" /></label>
+            <label>PREVIOUS VISA ISSUE DATE (RAW)
+              <div class="date-wrap">
+                <input id="f_prevVisaIssueDate" placeholder="e.g. 25-JUN-2019 or 25/06/2019" />
+                <input type="date" class="date-native" data-target="f_prevVisaIssueDate" title="Pick date" />
+              </div>
+            </label>
+
+            <label>PREVIOUSLY REFUSED/DEPORTED? (YES/NO)<input id="f_visaRefused" placeholder="NILL / NO" /></label>
+            <label>COUNTRIES VISITED (LAST 10YRS)<input id="f_countriesVisited10Yrs" placeholder="e.g. INDIA" /></label>
+          </div>
+        </section>
+
+        <!-- 11. REFERENCE DETAILS (INDIA) -->
+        <section class="section-block" data-section="refIndia">
+          <div class="section-head">
+            <div class="section-title"><span class="accent-bar"></span>REFERENCE DETAILS (INDIA)</div>
+            <span class="avail-pill" id="badge_refIndia">● ✓ Available</span>
+          </div>
+          <div class="field-card grid-2">
+            <label>REFERENCE / HOTEL NAME IN INDIA*<input id="f_refIndiaName" placeholder="e.g. THE OBEROI GRAND" /></label>
+            <label>ADDRESS LINE 1*<input id="f_refIndiaAddr1" placeholder="e.g. 15, JAWAHARLAL NEHRU RD DHARMATALA" /></label>
+            <label>ADDRESS LINE 2<input id="f_refIndiaAddr2" placeholder="e.g. 700013" /></label>
+            <label>STATE IN INDIA*
+              <select id="f_refIndiaState"></select>
+            </label>
+            <label>DISTRICT IN INDIA*
+              <select id="f_refIndiaDistrict"></select>
+            </label>
+            <label>PHONE NUMBER IN INDIA*<input id="f_refIndiaPhone" placeholder="e.g. 911169110606" /></label>
+          </div>
+        </section>
+
+        <!-- 12. REFERENCE DETAILS (BANGLADESH) -->
+        <section class="section-block" data-section="refHome">
+          <div class="section-head">
+            <div class="section-title"><span class="accent-bar"></span>REFERENCE DETAILS (BANGLADESH)</div>
+            <div class="section-head-right">
+              <select id="f_refHomeSource" class="source-select">
+                <option value="Original From BGD/Passport">Original From BGD/Passport</option>
+                <option value="Copy From Present Address">Copy From Present Address</option>
+                <option value="Custom Reference">Custom Reference</option>
+              </select>
+              <span class="avail-pill" id="badge_refHome">● ✓ Available</span>
+            </div>
+          </div>
+          <div class="field-card grid-2">
+            <label>REFERENCE / CONTACT NAME IN BD*<input id="f_refHomeName" placeholder="e.g. DIPU BAIDYA" /></label>
+            <label>ADDRESS LINE 1*<input id="f_refHomeAddr1" placeholder="e.g. WEST GHUGARKUL, GHUGARKUL" /></label>
+            <label>ADDRESS LINE 2<input id="f_refHomeAddr2" placeholder="e.g. GOLAPGONJ, RANOKELI UTTAR, SYLHET" /></label>
+            <label>PHONE NUMBER IN BD*<input id="f_refHomePhone" placeholder="e.g. 01601120132" /></label>
+          </div>
+        </section>
+
+        <div class="bottom-save-row">
+          <button type="submit" id="btnSaveBottom" class="btn-purple-primary">Save Changes</button>
+        </div>
+
+      </form>
+    </div>
+  </div>
+
+  <!-- Interactive Crop Photo Modal -->
+  <div id="cropModal" class="modal-backdrop hidden">
+    <div class="crop-modal-card">
+      <div class="crop-modal-head">
+        <h3>Crop Applicant Photo (350×350 Square)</h3>
+        <button type="button" id="btnCloseCrop" class="btn-close-x">✕</button>
+      </div>
+      <div class="crop-stage-wrap">
+        <canvas id="cropCanvas" width="350" height="350"></canvas>
+      </div>
+      <div class="crop-sliders">
+        <label>Zoom <input type="range" id="cropZoom" min="1" max="3" step="0.05" value="1" /></label>
+        <label>Move Left / Right <input type="range" id="cropX" min="-150" max="150" step="2" value="0" /></label>
+        <label>Move Up / Down <input type="range" id="cropY" min="-150" max="150" step="2" value="0" /></label>
+      </div>
+      <div class="crop-actions">
+        <button type="button" id="btnCancelCrop" class="btn-soft-full" style="width:auto;padding:9px 18px;">Cancel</button>
+        <button type="button" id="btnApplyCrop" class="btn-purple-primary">Apply Crop</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="lib/pdf-extractor.js"></script>
+  <script src="lib/visa-parser.js"></script>
+  <script src="lib/passport-tools.js"></script>
+  <script src="edit.js"></script>
+</body>
+</html>
