@@ -17,8 +17,8 @@
 (function () {
   'use strict';
 
-  if (window.__AUTOFILL_PRO_V423_LOADED__) return;
-  window.__AUTOFILL_PRO_V423_LOADED__ = true;
+  if (window.__AUTOFILL_PRO_V424_LOADED__) return;
+  window.__AUTOFILL_PRO_V424_LOADED__ = true;
 
   const STATE_KEY = 'autofill_pro_state_v2';
   const SESSION_KEY = 'autofill_pro_active_session';
@@ -507,8 +507,9 @@
     { get: (p) => inferMissionFromProfile(p), wave: 2, selectors: ['#missioncode_id', '#missioncode', '#mission_id', '#mission', '[name="missioncode"]', '[name="missioncode_id"]', '[name="mission"]'], labelPatterns: [/indian\s*mission/i, /select\s*mission/i] },
     { get: (p) => p.nationality || 'BANGLADESH', wave: 2, selectors: ['#nationality_id', '#nationality', '[name="nationality"]', '[name="nationality_id"]'], labelPatterns: [/nationality\s*\/\s*region/i, /select\s*nationality/i, /^nationality$/i] },
     { get: (p) => p.dob, wave: 1, selectors: ['#dob_id', '#dob', '[name="dob"]', '[name="dob_id"]', '[name="appl.birthdate"]', '#birthdate'], labelPatterns: [/date\s*of\s*birth/i] },
+    // Fill Email ID FIRST, then Re-enter Email ID SECOND so NIC's "Email ids do not match" check always passes!
+    { get: (p) => p.email, wave: 1, selectors: ['#email_id', '#email', '[name="email"]', '[name="appl.email"]'], labelPatterns: [/^email\s*id$/i, /^email\s*address$/i, /^email$/i] },
     { get: (p) => p.email, wave: 1, selectors: ['#reemail_id', '#reemail', '#email_re_id', '[name="reemail"]', '[name="re_email"]', '[name="confirm_email"]'], labelPatterns: [/re-?enter\s*email/i, /confirm\s*email/i] },
-    { get: (p) => p.email, wave: 1, selectors: ['#email_id', '#email', '[name="email"]', '[name="appl.email"]'], labelPatterns: [/email\s*id/i, /email\s*address/i, /^email$/i] },
     { get: (p) => getSafeArrivalDate(p.expectedArrivalDate), wave: 1, selectors: ['#journeydate', '#journeydate_id', '#expected_arrival_date', '#expecteddate', '#arrival_date', '#arrival_date_id', '#doj', '[name="journeydate"]', '[name="expected_arrival_date"]', '[name="appl.journeydate"]'], labelPatterns: [/expected\s*date\s*of\s*(?:arrival|journey)/i, /date\s*of\s*arrival/i] },
     { get: (p) => p.visaType || 'TOURIST VISA', wave: 3, selectors: ['#visa_type_id', '#visa_type', '#visa_service', '#visaservice_id', '[name="visa_type"]', '[name="visa_service"]', '[name="appl.visa_type"]'], labelPatterns: [/visiting\s*india\s*for/i, /visa\s*type/i, /type\s*of\s*visa/i, /visa\s*service/i] },
     { get: (p) => p.visaPurpose || 'TOURISM', wave: 3, selectors: ['#purpose_id', '#purpose', '[name="purpose"]', '[name="appl.purpose"]', '#visa_subtype'], labelPatterns: [/^purpose/i, /visa\s*sub\s*type/i] },
@@ -1522,6 +1523,16 @@
         if (!missionOk && sNow[1] && setSelectValue(sNow[1], missionVal)) filledCount++;
         if (!natOk && sNow[2] && setSelectValue(sNow[2], natVal)) filledCount++;
         if (!visitOk && sNow[3] && setSelectValue(sNow[3], profile.visaType || 'TOURIST VISA')) filledCount++;
+      }
+
+      // Re-verify Email ID & Re-enter Email ID in exact order so "Email ids do not match." never appears!
+      if (isRealValue(profile.email) && visibleTextInputs.length >= 3) {
+        const emailEl = document.querySelector('#email_id, #email, [name="email"]') || visibleTextInputs[1];
+        const reEmailEl = document.querySelector('#reemail_id, #reemail, [name="reemail"]') || visibleTextInputs[2];
+        if (emailEl && reEmailEl && emailEl !== reEmailEl) {
+          setInputValue(emailEl, profile.email.trim());
+          setInputValue(reEmailEl, profile.email.trim());
+        }
       }
 
       const arrivalVal = getSafeArrivalDate(profile.expectedArrivalDate);

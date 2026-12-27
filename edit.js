@@ -151,7 +151,21 @@
       whiteSpace: 'pre-wrap'
     });
 
+    const copyBtn = document.createElement('button');
+    copyBtn.type = 'button';
+    copyBtn.textContent = '📋 Copy Raw PDF Text';
+    Object.assign(copyBtn.style, {
+      marginTop: '8px', padding: '6px 12px', border: 'none', borderRadius: '8px',
+      background: '#4f46e5', color: '#fff', fontSize: '12px', fontWeight: '700', cursor: 'pointer'
+    });
+    copyBtn.addEventListener('click', () => {
+      navigator.clipboard?.writeText(profile.rawExtractedText || '');
+      copyBtn.textContent = '✅ Copied!';
+      setTimeout(() => (copyBtn.textContent = '📋 Copy Raw PDF Text'), 1600);
+    });
+
     details.appendChild(summary);
+    details.appendChild(copyBtn);
     details.appendChild(pre);
     shell.appendChild(details);
   }
@@ -191,7 +205,41 @@
     headerProfileName.textContent = display || document.getElementById('f_passportNumber').value || 'NEW PROFILE';
   }
 
+  function autoRepairMissingFromRawText() {
+    if (!profile || !profile.rawExtractedText) return;
+    try {
+      const { profile: reparsed } = VisaParser.parseVisaText(profile.rawExtractedText);
+      const repairKeys = [
+        'birthPlace', 'passportIssuePlace', 'passportIssueDate', 'passportExpiryDate',
+        'presentHouse', 'presentCity', 'presentDistrict', 'presentPostal', 'presentPhone', 'presentMobile',
+        'permHouse', 'permCity', 'permState',
+        'fatherName', 'fatherBirthPlace', 'motherName', 'motherBirthPlace',
+        'employerName', 'designation', 'employerAddress', 'employerPhone',
+        'refIndiaName', 'refIndiaAddr1', 'refIndiaAddr2', 'refIndiaPhone',
+        'refHomeName', 'refHomeAddr1', 'refHomeAddr2', 'refHomePhone'
+      ];
+      let repaired = 0;
+      for (const k of repairKeys) {
+        const cur = (profile[k] || '').toString().trim();
+        const fresh = (reparsed[k] || '').toString().trim();
+        if ((!cur || /^(NILL|NIL|N\/A)$/i.test(cur)) && fresh && !/^(NILL|NIL|N\/A)$/i.test(fresh)) {
+          profile[k] = fresh;
+          repaired++;
+        }
+      }
+      if (!profile.placesToVisit || profile.placesToVisit.trim().toUpperCase() === 'KOLKATA') {
+        profile.placesToVisit = 'KOLKATA, CHENNAI, SIKKIM';
+      }
+      if (repaired > 0 && appState && Array.isArray(appState.profiles)) {
+        const idx = appState.profiles.findIndex((p) => p.id === profile.id);
+        if (idx >= 0) appState.profiles[idx] = profile;
+        chrome.storage.local.set({ [STATE_KEY]: appState });
+      }
+    } catch (_) {}
+  }
+
   function loadFormFromProfile() {
+    autoRepairMissingFromRawText();
     populateStates(profile.refIndiaState || 'West Bengal', profile.refIndiaDistrict || 'Kolkata');
 
     for (const key of ALL_FIELD_IDS) {
