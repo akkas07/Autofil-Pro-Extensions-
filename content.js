@@ -17,8 +17,8 @@
 (function () {
   'use strict';
 
-  if (window.__AUTOFILL_PRO_V425_LOADED__) return;
-  window.__AUTOFILL_PRO_V425_LOADED__ = true;
+  if (window.__AUTOFILL_PRO_V426_LOADED__) return;
+  window.__AUTOFILL_PRO_V426_LOADED__ = true;
 
   const STATE_KEY = 'autofill_pro_state_v2';
   const SESSION_KEY = 'autofill_pro_active_session';
@@ -1510,18 +1510,29 @@
 
       const missionVal = inferMissionFromProfile(profile);
       const natVal = profile.nationality || 'BANGLADESH';
-      if (visibleSelects[0] && (!visibleSelects[0].value || visibleSelects[0].value === '-1')) {
-        if (setSelectValue(visibleSelects[0], profile.countryApplyingFrom || 'BANGLADESH')) filledCount++;
+      if (visibleSelects[0]) {
+        if (!visibleSelects[0].value || visibleSelects[0].value === '-1') {
+          if (setSelectValue(visibleSelects[0], profile.countryApplyingFrom || 'BANGLADESH')) filledCount++;
+        } else if (visibleSelects[1] && visibleSelects[1].options.length <= 1) {
+          // Country is already BANGLADESH, re-fire change so NIC loads Indian Mission/Office options
+          dispatchFieldEvents(visibleSelects[0], true);
+        }
       }
-      for (let retry = 0; retry < 8; retry++) {
+      for (let retry = 0; retry < 10; retry++) {
         const sNow = Array.from(formScope.querySelectorAll('select')).filter(isElementVisible);
         const missionOk = !sNow[1] || (sNow[1].value && sNow[1].value !== '-1' && !/^select/i.test(sNow[1].options[sNow[1].selectedIndex]?.text || ''));
         const natOk = !sNow[2] || (sNow[2].value && sNow[2].value !== '-1' && !/^select/i.test(sNow[2].options[sNow[2].selectedIndex]?.text || ''));
         const visitOk = !sNow[3] || (sNow[3].value && sNow[3].value !== '-1' && !/^select/i.test(sNow[3].options[sNow[3].selectedIndex]?.text || ''));
         if (missionOk && natOk && visitOk) break;
         await sleep(450);
-        if (!missionOk && sNow[1] && setSelectValue(sNow[1], missionVal)) filledCount++;
-        if (!natOk && sNow[2] && setSelectValue(sNow[2], natVal)) filledCount++;
+        if (!missionOk && sNow[1]) {
+          if (sNow[1].options.length <= 1 && sNow[0]) dispatchFieldEvents(sNow[0], true);
+          else if (setSelectValue(sNow[1], missionVal)) filledCount++;
+        }
+        if (!natOk && sNow[2]) {
+          if (sNow[2].options.length <= 1 && sNow[1] && missionOk) dispatchFieldEvents(sNow[1], true);
+          else if (setSelectValue(sNow[2], natVal)) filledCount++;
+        }
         if (!visitOk && sNow[3] && setSelectValue(sNow[3], profile.visaType || 'TOURIST VISA')) filledCount++;
       }
 
