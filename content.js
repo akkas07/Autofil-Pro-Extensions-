@@ -17,8 +17,8 @@
 (function () {
   'use strict';
 
-  if (window.__AUTOFILL_PRO_V422_LOADED__) return;
-  window.__AUTOFILL_PRO_V422_LOADED__ = true;
+  if (window.__AUTOFILL_PRO_V423_LOADED__) return;
+  window.__AUTOFILL_PRO_V423_LOADED__ = true;
 
   const STATE_KEY = 'autofill_pro_state_v2';
   const SESSION_KEY = 'autofill_pro_active_session';
@@ -350,10 +350,11 @@
     if (type === 'checkbox') {
       const want = Boolean(value) && value !== 'NO' && value !== 'No' && value !== 'false';
       if (el.checked !== want) {
-        el.checked = want;
         el.click();
-        el.checked = want;
-        dispatchFieldEvents(el, true);
+        if (el.checked !== want) {
+          el.checked = want;
+          dispatchFieldEvents(el, true);
+        }
       }
       highlightElement(el);
       return true;
@@ -1772,7 +1773,10 @@
     }
 
     // ---- Step 5: Additional Question Details (All 6 radios = No + Declaration Checkbox!) ----
-    if (window.location.href.toLowerCase().includes('additional') || /additional\s*question\s*details/i.test(document.body?.innerText.slice(0, 600) || '')) {
+    if (
+      window.location.href.toLowerCase().includes('additional') ||
+      /additional\s*question|hereby\s*declare/i.test(pageBodyText)
+    ) {
       const radioNames = new Set();
       document.querySelectorAll('input[type="radio"]').forEach((r) => {
         if (isElementVisible(r) && r.name) radioNames.add(r.name);
@@ -1780,27 +1784,27 @@
       for (const name of radioNames) {
         const group = Array.from(document.querySelectorAll(`input[type="radio"][name="${CSS.escape(name)}"]`));
         if (group.some((r) => r.checked)) continue;
-        const noRadio = group.find((r) => {
-          const rv = normalize(r.value);
-          const nt = normalize((r.nextSibling && r.nextSibling.nodeType === 3 ? r.nextSibling.textContent : '') || '');
-          return rv === 'N' || rv === 'NO' || rv === '0' || nt === 'NO';
-        });
-        if (noRadio) {
-          noRadio.checked = true;
-          noRadio.click();
-          dispatchFieldEvents(noRadio, true);
-          filledCount++;
-        }
+        if (setInputValue(group[0], 'NO')) filledCount++;
       }
-      // Tick the "I ..., hereby declare that the information furnished above is correct" checkbox
-      for (const chk of document.querySelectorAll('input[type="checkbox"]')) {
-        if (isElementVisible(chk) && !chk.checked) {
-          chk.checked = true;
-          chk.click();
+    }
+
+    // ---- Global Declaration Checkbox Auto-Tick ("I ..., hereby declare that the information furnished above is correct...") ----
+    for (const chk of document.querySelectorAll('input[type="checkbox"]')) {
+      if (!isElementVisible(chk) || chk.checked) continue;
+      const ctx = (
+        (chk.closest('tr, p, div, label, td')?.textContent || '') + ' ' +
+        (chk.parentElement?.textContent || '') + ' ' +
+        (chk.id || '') + ' ' + (chk.name || '')
+      ).toLowerCase();
+      if (/hereby\s*declare|information\s*furnished\s*above|deportation|blacklisting|declare|undertaking/i.test(ctx) ||
+          window.location.href.toLowerCase().includes('additional')) {
+        chk.click();
+        if (!chk.checked) {
           chk.checked = true;
           dispatchFieldEvents(chk, true);
-          filledCount++;
         }
+        highlightElement(chk);
+        filledCount++;
       }
     }
 
