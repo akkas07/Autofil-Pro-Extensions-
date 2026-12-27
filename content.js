@@ -17,8 +17,8 @@
 (function () {
   'use strict';
 
-  if (window.__AUTOFILL_PRO_V433_LOADED__) return;
-  window.__AUTOFILL_PRO_V433_LOADED__ = true;
+  if (window.__AUTOFILL_PRO_V434_LOADED__) return;
+  window.__AUTOFILL_PRO_V434_LOADED__ = true;
 
   const STATE_KEY = 'autofill_pro_state_v2';
   const SESSION_KEY = 'autofill_pro_active_session';
@@ -559,7 +559,10 @@
 
     { get: (p) => p.maritalStatus || '1', wave: 1, selectors: ['#marital_status', '[name="appl.marital_status"]'], labelPatterns: [/marital\s*status/i] },
     { get: (p) => p.spouseName, wave: 2, condition: (p) => p.maritalStatus === '0' || normalize(p.maritalStatus) === 'MARRIED', selectors: ['#spouse_name', '[name="appl.spouse_name"]'], labelPatterns: [/spouse.*name/i] },
+    { get: () => 'BANGLADESH', wave: 2, condition: (p) => p.maritalStatus === '0' || normalize(p.maritalStatus) === 'MARRIED', selectors: ['#spouse_nationality', '[name="appl.spouse_nationality"]'], labelPatterns: [/spouse.*nationality/i] },
+    { get: () => 'BANGLADESH', wave: 2, condition: (p) => p.maritalStatus === '0' || normalize(p.maritalStatus) === 'MARRIED', selectors: ['#spouse_previous_nationality', '[name="appl.spouse_previous_nationality"]'], labelPatterns: [/previous\s*nationality.*spouse/i] },
     { get: (p) => p.spouseBirthPlace, wave: 2, condition: (p) => p.maritalStatus === '0' || normalize(p.maritalStatus) === 'MARRIED', selectors: ['#spouse_place_of_birth', '[name="appl.spouse_place_of_birth"]'], labelPatterns: [/spouse.*place\s*of\s*birth/i] },
+    { get: () => 'BANGLADESH', wave: 2, condition: (p) => p.maritalStatus === '0' || normalize(p.maritalStatus) === 'MARRIED', selectors: ['#spouse_country_of_birth', '[name="appl.spouse_country_of_birth"]'], labelPatterns: [/spouse.*country.*of\s*birth/i] },
     { get: (p) => p.pakistanHeritage || 'NO', wave: 1, selectors: ['[name="grand_parent_flag"]', '[name="appl.grand_parent_flag"]'], labelPatterns: [/pakistan\s*national/i] },
 
     { get: (p) => p.occupation, wave: 1, selectors: ['#occupation', '[name="appl.occupation"]'], labelPatterns: [/present\s*occupation/i] },
@@ -1940,11 +1943,11 @@
       if (birthPlaces[0] && !birthPlaces[0].value.trim() && isRealValue(fatherBpVal) && setInputValue(birthPlaces[0], fatherBpVal)) filledCount++;
       if (birthPlaces[1] && !birthPlaces[1].value.trim() && isRealValue(motherBpVal) && setInputValue(birthPlaces[1], motherBpVal)) filledCount++;
 
-      // Father & Mother Previous Nationality/Region selects -> BANGLADESH
-      const prevNatSelects = Array.from(scope.querySelectorAll('select')).filter((s) =>
-        isElementVisible(s) && /previous\s*nationality/i.test(getElementLabel(s) + ' ' + getElementRightHint(s))
+      // Father, Mother & Spouse Country/Region of birth + Nationality + Previous Nationality -> ALWAYS default BANGLADESH
+      const bdSelects = Array.from(scope.querySelectorAll('select')).filter((s) =>
+        isElementVisible(s) && /country(?:\s*\/\s*region)?\s*of\s*birth|previous\s*nationality|nationality\s*\/\s*region/i.test(getElementLabel(s) + ' ' + getElementRightHint(s) + ' ' + s.id + ' ' + s.name)
       );
-      for (const s of prevNatSelects) {
+      for (const s of bdSelects) {
         if (!s.value || /select/i.test(s.options[s.selectedIndex]?.text || '')) {
           if (setSelectValue(s, 'BANGLADESH')) filledCount++;
         }
@@ -2040,6 +2043,16 @@
         const group = Array.from(document.querySelectorAll(`input[type="radio"][name="${CSS.escape(name)}"]`));
         if (group.some((r) => r.checked)) continue;
         if (setInputValue(group[0], 'NO')) filledCount++;
+      }
+    }
+
+    // ---- Global Default: EVERY "Country/Region of birth" select on any step -> BANGLADESH ----
+    for (const s of document.querySelectorAll('select')) {
+      if (!isElementVisible(s)) continue;
+      if (/country(?:\s*\/\s*region)?\s*of\s*birth|birth_country/i.test(getElementLabel(s) + ' ' + getElementRightHint(s) + ' ' + s.id + ' ' + s.name)) {
+        if (!s.value || /select/i.test(s.options[s.selectedIndex]?.text || '')) {
+          if (setSelectValue(s, 'BANGLADESH')) filledCount++;
+        }
       }
     }
 
