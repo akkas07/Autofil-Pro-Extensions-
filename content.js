@@ -17,8 +17,8 @@
 (function () {
   'use strict';
 
-  if (window.__AUTOFILL_PRO_V432_LOADED__) return;
-  window.__AUTOFILL_PRO_V432_LOADED__ = true;
+  if (window.__AUTOFILL_PRO_V433_LOADED__) return;
+  window.__AUTOFILL_PRO_V433_LOADED__ = true;
 
   const STATE_KEY = 'autofill_pro_state_v2';
   const SESSION_KEY = 'autofill_pro_active_session';
@@ -1612,8 +1612,57 @@
     return filledCount;
   }
 
+  function autoRepairProfileFromRawText(profile) {
+    if (!profile || !profile.rawExtractedText || typeof VisaParser === 'undefined') return false;
+    try {
+      const { profile: fresh } = VisaParser.parseVisaText(profile.rawExtractedText);
+      const keys = [
+        'birthPlace', 'passportIssuePlace', 'passportIssueDate', 'passportExpiryDate',
+        'presentHouse', 'presentCity', 'presentDistrict', 'presentPostal', 'presentPhone', 'presentMobile',
+        'permHouse', 'permCity', 'permState',
+        'fatherName', 'fatherBirthPlace', 'motherName', 'motherBirthPlace',
+        'spouseName', 'spouseBirthPlace',
+        'employerName', 'designation', 'employerAddress', 'employerPhone',
+        'patientName', 'patientDob', 'patientNationality', 'patientPassportNo', 'patientApplicationId',
+        'visaDurationMonths', 'noOfEntries', 'portOfArrival', 'portOfExit',
+        'prevStayAddr1', 'prevStayAddr2', 'prevVisitCities', 'prevVisaNo', 'prevVisaType', 'prevVisaPlace', 'prevVisaIssueDate', 'countriesVisited10Yrs',
+        'refIndiaName', 'refIndiaAddr1', 'refIndiaAddr2', 'refIndiaPhone',
+        'refHomeName', 'refHomeAddr1', 'refHomeAddr2', 'refHomePhone'
+      ];
+      let repaired = 0;
+      for (const k of keys) {
+        if (!isRealValue(profile[k]) && isRealValue(fresh[k])) {
+          profile[k] = fresh[k];
+          repaired++;
+        }
+      }
+      if (isRealValue(fresh.spouseName) && profile.maritalStatus !== '0') {
+        profile.maritalStatus = '0';
+        repaired++;
+      }
+      if (repaired > 0 && chrome?.storage?.local) {
+        chrome.storage.local.get([STATE_KEY], (res) => {
+          const st = res[STATE_KEY];
+          if (st && Array.isArray(st.profiles)) {
+            const idx = st.profiles.findIndex((p) => p.id === profile.id);
+            if (idx >= 0) {
+              st.profiles[idx] = profile;
+              chrome.storage.local.set({ [STATE_KEY]: st });
+            }
+          }
+        });
+      }
+      return repaired > 0;
+    } catch (_) {
+      return false;
+    }
+  }
+
   // ==================== MAIN AUTOFILL ENGINE ====================
   async function runAutofill(profile, isAutoActive = false, allProfiles = null) {
+    // Auto-repair any missing fields (Birth Place, Passport Issue/Expiry, Address, Family) on older saved profiles!
+    autoRepairProfileFromRawText(profile);
+
     // Dedicated sequential engine for live Step 1 Registration (zero AJAX/change_pia race conditions!)
     if (document.getElementById('countryname_id') && document.getElementById('missioncode_id')) {
       const filledCount = await fillLiveRegistrationPage(profile);
