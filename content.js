@@ -17,8 +17,8 @@
 (function () {
   'use strict';
 
-  if (window.__AUTOFILL_PRO_V434_LOADED__) return;
-  window.__AUTOFILL_PRO_V434_LOADED__ = true;
+  if (window.__AUTOFILL_PRO_V435_LOADED__) return;
+  window.__AUTOFILL_PRO_V435_LOADED__ = true;
 
   const STATE_KEY = 'autofill_pro_state_v2';
   const SESSION_KEY = 'autofill_pro_active_session';
@@ -2046,11 +2046,13 @@
       }
     }
 
-    // ---- Global Default: EVERY "Country/Region of birth" select on any step -> BANGLADESH ----
+    // ---- Global Default: EVERY "Country/Region of birth", "Nationality/Region", and "Previous Nationality/Region" select on ANY step -> BANGLADESH ----
     for (const s of document.querySelectorAll('select')) {
       if (!isElementVisible(s)) continue;
-      if (/country(?:\s*\/\s*region)?\s*of\s*birth|birth_country/i.test(getElementLabel(s) + ' ' + getElementRightHint(s) + ' ' + s.id + ' ' + s.name)) {
-        if (!s.value || /select/i.test(s.options[s.selectedIndex]?.text || '')) {
+      const sig = getElementLabel(s) + ' ' + getElementRightHint(s) + ' ' + (s.id || '') + ' ' + (s.name || '');
+      if (/country(?:\s*\/\s*region)?\s*of\s*birth|birth_country|previous\s*nationality|prev_?nat|nationality(?:\s*\/\s*region)?/i.test(sig) &&
+          !/acquire\s*nationality|nationality_by/i.test(sig)) {
+        if (!s.value || s.value === '-1' || /select/i.test(s.options[s.selectedIndex]?.text || '')) {
           if (setSelectValue(s, 'BANGLADESH')) filledCount++;
         }
       }
