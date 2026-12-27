@@ -12,8 +12,8 @@
 (function () {
   'use strict';
 
-  if (window.__AUTOFILL_PRO_V33_LOADED__) return;
-  window.__AUTOFILL_PRO_V33_LOADED__ = true;
+  if (window.__AUTOFILL_PRO_V34_LOADED__) return;
+  window.__AUTOFILL_PRO_V34_LOADED__ = true;
 
   const STATE_KEY = 'autofill_pro_state_v2';
   const SESSION_KEY = 'autofill_pro_active_session';
@@ -40,6 +40,24 @@
     return [p.givenName, p.surname].filter(Boolean).join(' ').trim() || p.passportNumber || 'Unnamed Applicant';
   }
 
+  function inferMissionFromProfile(profile) {
+    // 1. Check BGD Web File Number prefix first if present (BGDS=Sylhet, BGDD=Dhaka, BGDC=Chittagong, BGDK=Khulna, BGDR=Rajshahi)
+    const idCandidates = [profile.sourceApplicationId, profile.rawExtractedText || ''].join(' ');
+    const bgdMatch = idCandidates.match(/\bBGD([SDCKR])[A-Z0-9]{6,12}\b/i);
+    if (bgdMatch && (!profile.indianMission || profile.indianMission === 'BANGLADESH-DHAKA')) {
+      const map = {
+        S: 'BANGLADESH-SYLHET',
+        D: 'BANGLADESH-DHAKA',
+        C: 'BANGLADESH-CHITTAGONG',
+        K: 'BANGLADESH-KHULNA',
+        R: 'BANGLADESH-RAJSHAHI'
+      };
+      const inferred = map[bgdMatch[1].toUpperCase()];
+      if (inferred) return inferred;
+    }
+    return profile.indianMission || 'BANGLADESH-DHAKA';
+  }
+
   function getSafeArrivalDate(raw) {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -52,8 +70,8 @@
         }
       }
     }
-    const future = new Date(today.getTime() + 7 * 24 * 60 * 60 * 1000);
-    return `${String(future.getDate()).padStart(2, '0')}/${String(future.getMonth() + 1).padStart(2, '0')}/${future.getFullYear()}`;
+    // Default to today's date (DD/MM/YYYY) if missing or expired
+    return `${String(today.getDate()).padStart(2, '0')}/${String(today.getMonth() + 1).padStart(2, '0')}/${today.getFullYear()}`;
   }
 
   function getElementLabel(el) {
@@ -142,7 +160,8 @@
       MARRIED: ['0', 'M', 'MARRIED'],
       DOUBLE: ['D', 'DOUBLE'],
       MULTIPLE: ['M', 'MULTIPLE'],
-      BANGLADESH: ['BGD', 'BANGLADESH'],
+      BANGLADESH: ['BGD', 'BANGLADESH', 'BANGLADESHI'],
+      BANGLADESHI: ['BGD', 'BANGLADESH', 'BANGLADESHI'],
       'BY BIRTH': ['BIRTH', 'BY BIRTH'],
       NATURALIZATION: ['NATURALIZATION', 'NATURALISATION'],
       YES: ['Y', 'YES'],
@@ -279,13 +298,13 @@
   const FIELD_RULES = [
     // Step 1: Registration
     { get: (p) => p.countryApplyingFrom || 'BANGLADESH', wave: 1, selectors: ['#country_id', '#countrycode', '#country', '[name="countrycode"]', '[name="country_id"]', '[name="country"]', '[name="appl.country"]'], labelPatterns: [/applying\s*visa\s*from/i, /select\s*country/i] },
-    { get: (p) => p.indianMission || 'BANGLADESH-DHAKA', wave: 2, selectors: ['#missioncode_id', '#missioncode', '#mission_id', '#mission', '[name="missioncode"]', '[name="missioncode_id"]', '[name="mission"]'], labelPatterns: [/indian\s*mission/i, /select\s*mission/i] },
-    { get: (p) => p.nationality || 'BANGLADESH', wave: 1, selectors: ['#nationality_id', '#nationality', '[name="nationality"]', '[name="nationality_id"]'], labelPatterns: [/nationality\s*\/\s*region/i, /select\s*nationality/i, /^nationality$/i] },
+    { get: (p) => inferMissionFromProfile(p), wave: 2, selectors: ['#missioncode_id', '#missioncode', '#mission_id', '#mission', '[name="missioncode"]', '[name="missioncode_id"]', '[name="mission"]'], labelPatterns: [/indian\s*mission/i, /select\s*mission/i] },
+    { get: (p) => p.nationality || 'BANGLADESH', wave: 2, selectors: ['#nationality_id', '#nationality', '[name="nationality"]', '[name="nationality_id"]'], labelPatterns: [/nationality\s*\/\s*region/i, /select\s*nationality/i, /^nationality$/i] },
     { get: (p) => p.dob, wave: 1, selectors: ['#dob_id', '#dob', '[name="dob"]', '[name="dob_id"]', '[name="appl.birthdate"]', '#birthdate'], labelPatterns: [/date\s*of\s*birth/i] },
     { get: (p) => p.email, wave: 1, selectors: ['#reemail_id', '#reemail', '#email_re_id', '[name="reemail"]', '[name="re_email"]', '[name="confirm_email"]'], labelPatterns: [/re-?enter\s*email/i, /confirm\s*email/i] },
     { get: (p) => p.email, wave: 1, selectors: ['#email_id', '#email', '[name="email"]', '[name="appl.email"]'], labelPatterns: [/email\s*id/i, /email\s*address/i, /^email$/i] },
-    { get: (p) => getSafeArrivalDate(p.expectedArrivalDate), wave: 1, selectors: ['#journeydate', '#expected_arrival_date', '#arrival_date', '[name="journeydate"]', '[name="expected_arrival_date"]', '[name="appl.journeydate"]'], labelPatterns: [/expected\s*date\s*of\s*(?:arrival|journey)/i] },
-    { get: (p) => p.visaType || 'TOURIST VISA', wave: 2, selectors: ['#visa_type_id', '#visa_type', '#visa_service', '[name="visa_type"]', '[name="visa_service"]', '[name="appl.visa_type"]'], labelPatterns: [/visa\s*type/i, /type\s*of\s*visa/i, /visa\s*service/i] },
+    { get: (p) => getSafeArrivalDate(p.expectedArrivalDate), wave: 1, selectors: ['#journeydate', '#journeydate_id', '#expected_arrival_date', '#expecteddate', '#arrival_date', '#arrival_date_id', '#doj', '[name="journeydate"]', '[name="expected_arrival_date"]', '[name="appl.journeydate"]', '[name="appl.expected_date"]'], labelPatterns: [/expected\s*date\s*of\s*(?:arrival|journey)/i, /date\s*of\s*arrival/i] },
+    { get: (p) => p.visaType || 'TOURIST VISA', wave: 3, selectors: ['#visa_type_id', '#visa_type', '#visa_service', '[name="visa_type"]', '[name="visa_service"]', '[name="appl.visa_type"]'], labelPatterns: [/visa\s*type/i, /type\s*of\s*visa/i, /visa\s*service/i] },
     { get: (p) => p.visaPurpose || 'TOURISM', wave: 3, selectors: ['#purpose_id', '#purpose', '[name="purpose"]', '[name="appl.purpose"]', '#visa_subtype'], labelPatterns: [/^purpose/i, /visa\s*sub\s*type/i] },
 
     // Step 2: Personal & Passport
@@ -605,6 +624,36 @@
           return el && el.tagName === 'SELECT' && el.options.length <= 1;
         });
         if (!anySelectWaiting) break;
+      }
+    }
+
+    // Dedicated Registration page positional fallback (handles Mission, Nationality & Expected Date of Arrival even if NIC uses custom IDs!)
+    if (window.location.href.toLowerCase().includes('registration')) {
+      const formScope = document.querySelector('form') || document.body;
+      const visibleSelects = Array.from(formScope.querySelectorAll('select'))
+        .filter((el) => isElementVisible(el) && !el.closest('#__autofill_pro_bar__'));
+      const visibleTextInputs = Array.from(formScope.querySelectorAll('input[type="text"], input[type="email"], input:not([type])'))
+        .filter((el) => isElementVisible(el) && !el.closest('#__autofill_pro_bar__') && !isCaptchaElement(el));
+
+      // Ensure Select #1 = Country, Select #2 = Indian Mission, Select #3 = Nationality
+      const missionVal = inferMissionFromProfile(profile);
+      const natVal = profile.nationality || 'BANGLADESH';
+      if (visibleSelects[0] && (!visibleSelects[0].value || visibleSelects[0].value === '-1')) {
+        if (setSelectValue(visibleSelects[0], profile.countryApplyingFrom || 'BANGLADESH')) filledCount++;
+      }
+      for (let retry = 0; retry < 8; retry++) {
+        let missionOk = !visibleSelects[1] || (visibleSelects[1].value && visibleSelects[1].value !== '' && visibleSelects[1].value !== '-1' && !/^select/i.test(visibleSelects[1].options[visibleSelects[1].selectedIndex]?.text || ''));
+        let natOk = !visibleSelects[2] || (visibleSelects[2].value && visibleSelects[2].value !== '' && visibleSelects[2].value !== '-1' && !/^select/i.test(visibleSelects[2].options[visibleSelects[2].selectedIndex]?.text || ''));
+        if (missionOk && natOk) break;
+        await sleep(450);
+        if (!missionOk && visibleSelects[1] && setSelectValue(visibleSelects[1], missionVal)) filledCount++;
+        if (!natOk && visibleSelects[2] && setSelectValue(visibleSelects[2], natVal)) filledCount++;
+      }
+
+      // Ensure 4th non-CAPTCHA text input = Expected Date of Arrival (today's date if past/empty)
+      const arrivalVal = getSafeArrivalDate(profile.expectedArrivalDate);
+      if (visibleTextInputs.length >= 4 && !visibleTextInputs[3].value.trim()) {
+        if (setInputValue(visibleTextInputs[3], arrivalVal)) filledCount++;
       }
     }
 
