@@ -12,8 +12,8 @@
 (function () {
   'use strict';
 
-  if (window.__AUTOFILL_PRO_V32_LOADED__) return;
-  window.__AUTOFILL_PRO_V32_LOADED__ = true;
+  if (window.__AUTOFILL_PRO_V33_LOADED__) return;
+  window.__AUTOFILL_PRO_V33_LOADED__ = true;
 
   const STATE_KEY = 'autofill_pro_state_v2';
   const SESSION_KEY = 'autofill_pro_active_session';
@@ -443,7 +443,7 @@
       bar.id = id;
       Object.assign(bar.style, {
         position: 'fixed',
-        bottom: '16px',
+        top: '16px',
         right: '16px',
         zIndex: '2147483647',
         background: '#0f172a',
@@ -452,10 +452,9 @@
         borderRadius: '14px',
         fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
         fontSize: '12.5px',
-        boxShadow: '0 10px 30px rgba(0,0,0,0.35)',
-        border: '1px solid #334155',
-        borderLeft: '4px solid #22c55e',
-        width: '330px',
+        boxShadow: '0 10px 30px rgba(0,0,0,0.38)',
+        border: '1.5px solid #22c55e',
+        width: '320px',
         display: 'flex',
         flexDirection: 'column',
         gap: '8px'
@@ -540,7 +539,7 @@
         padding: '8px 10px', fontSize: '12px', fontWeight: '700', cursor: 'pointer'
       });
       btnStop.addEventListener('click', () => {
-        chrome.storage.local.remove(SESSION_KEY, () => {
+        chrome.storage.local.set({ [SESSION_KEY]: { enabled: false, profileId: select.value } }, () => {
           renderOnPageWidget(profiles, select.value, false, 'Auto-fill paused. Click Start anytime.');
         });
       });
@@ -674,29 +673,58 @@
 
     if (!isVisaHost || !chrome?.storage?.local) return;
 
-    chrome.storage.local.get([STATE_KEY, SESSION_KEY], (res) => {
+    chrome.storage.local.get([STATE_KEY, SESSION_KEY, 'indian_visa_profiles_v1'], (res) => {
       const state = res[STATE_KEY] || { profiles: [], selectedId: null };
-      const profiles = state.profiles || [];
+      let profiles = state.profiles || [];
+      if (profiles.length === 0 && Array.isArray(res.indian_visa_profiles_v1)) {
+        profiles = res.indian_visa_profiles_v1;
+      }
+      const visibleProfiles = profiles.filter((p) => !p.hidden);
       const session = res[SESSION_KEY];
 
-      const sessionValid =
-        session &&
-        session.enabled &&
-        session.profileId &&
-        (Date.now() - (session.startedAt || 0) < 45 * 60 * 1000);
+      // If user explicitly clicked Stop Auto (session.enabled === false), show widget without auto-filling
+      const explicitlyPaused = session && session.enabled === false;
 
-      if (sessionValid) {
-        const activeProfile = profiles.find((p) => p.id === session.profileId);
-        if (activeProfile) {
-          renderOnPageWidget(profiles, activeProfile.id, true, '⏳ Auto-filling this page...');
-          setTimeout(() => runAutofill(activeProfile, true, profiles), 600);
-          return;
+      if (visibleProfiles.length === 0) {
+        if (window.top === window) {
+          renderOnPageWidget(
+            [],
+            null,
+            false,
+            'No saved PDF profile yet. Click the Autofill Pro extension icon to upload a BGD PDF.'
+          );
         }
+        return;
       }
 
-      // Even before Start is clicked, show the saved profile selector right on the portal page!
-      if (profiles.length > 0 && window.top === window) {
-        renderOnPageWidget(profiles, state.selectedId || profiles[0].id, false);
+      const targetId = (session && session.profileId) || state.selectedId || visibleProfiles[0].id;
+      const activeProfile = visibleProfiles.find((p) => p.id === targetId) || visibleProfiles[0];
+
+      if (!explicitlyPaused && activeProfile) {
+        // Automatically fill EVERY page (Registration -> Step 2 -> Step 3 -> Step 4 -> Photo) as soon as opened!
+        chrome.storage.local.set({
+          [SESSION_KEY]: { enabled: true, profileId: activeProfile.id, startedAt: Date.now() }
+        });
+        if (window.top === window) {
+          renderOnPageWidget(profiles, activeProfile.id, true, `⏳ Auto-filling for ${getDisplayName(activeProfile).toUpperCase()}...`);
+        }
+        setTimeout(() => runAutofill(activeProfile, true, profiles), 650);
+      } else if (window.top === window) {
+        renderOnPageWidget(profiles, activeProfile.id, false, 'Auto-fill paused. Select a profile & click Start.');
+      }
+    });
+  }
+
+  // Live-update on-page widget if user saves a new PDF while the embassy tab is already open!
+  if (chrome?.storage?.onChanged) {
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area === 'local' && changes[STATE_KEY] && window.top === window) {
+        const newState = changes[STATE_KEY].newValue || {};
+        const profiles = newState.profiles || [];
+        if (profiles.length > 0) {
+          const chosen = profiles.find((p) => p.id === newState.selectedId) || profiles[0];
+          renderOnPageWidget(profiles, chosen.id, false, `✅ Profile updated: ${getDisplayName(chosen).toUpperCase()}. Click Start to fill!`);
+        }
       }
     });
   }
