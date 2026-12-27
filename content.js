@@ -17,8 +17,8 @@
 (function () {
   'use strict';
 
-  if (window.__AUTOFILL_PRO_V41_LOADED__) return;
-  window.__AUTOFILL_PRO_V41_LOADED__ = true;
+  if (window.__AUTOFILL_PRO_V412_LOADED__) return;
+  window.__AUTOFILL_PRO_V412_LOADED__ = true;
 
   const STATE_KEY = 'autofill_pro_state_v2';
   const SESSION_KEY = 'autofill_pro_active_session';
@@ -79,23 +79,40 @@
   }
 
   function inferMissionFromProfile(profile) {
+    // 1. Check BGD code (SB/SY/SV/S=Sylhet, CH/CV/C=Chittagong, DW/DH/DB/D=Dhaka, KH/K=Khulna, RA/R=Rajshahi)
     const idCandidates = [profile.sourceApplicationId, profile.rawExtractedText || ''].join(' ');
-    const bgdMatch = idCandidates.match(/\bBGD([SDCKR])[A-Z0-9]{6,12}\b/i);
-    if (bgdMatch && (!profile.indianMission || profile.indianMission === 'BANGLADESH-DHAKA')) {
-      const map = {
-        S: 'BANGLADESH-SYLHET',
-        D: 'BANGLADESH-DHAKA',
-        C: 'BANGLADESH-CHITTAGONG',
-        K: 'BANGLADESH-KHULNA',
-        R: 'BANGLADESH-RAJSHAHI'
+    const bgdMatch = idCandidates.match(/\bBGD([A-Z]{2})[A-Z0-9]{4,12}\b/i) || idCandidates.match(/\bBGD([SDCKR])[A-Z0-9]{5,12}\b/i);
+    if (bgdMatch) {
+      const code = bgdMatch[1].toUpperCase();
+      const twoMap = {
+        SB: 'BANGLADESH-SYLHET', SY: 'BANGLADESH-SYLHET', SV: 'BANGLADESH-SYLHET',
+        CH: 'BANGLADESH-CHITTAGONG', CV: 'BANGLADESH-CHITTAGONG', CB: 'BANGLADESH-CHITTAGONG',
+        DW: 'BANGLADESH-DHAKA', DH: 'BANGLADESH-DHAKA', DB: 'BANGLADESH-DHAKA', DV: 'BANGLADESH-DHAKA',
+        KH: 'BANGLADESH-KHULNA', KV: 'BANGLADESH-KHULNA', KB: 'BANGLADESH-KHULNA',
+        RA: 'BANGLADESH-RAJSHAHI', RV: 'BANGLADESH-RAJSHAHI', RB: 'BANGLADESH-RAJSHAHI'
       };
-      const inferred = map[bgdMatch[1].toUpperCase()];
-      if (inferred) return inferred;
+      const oneMap = {
+        S: 'BANGLADESH-SYLHET', D: 'BANGLADESH-DHAKA', C: 'BANGLADESH-CHITTAGONG',
+        K: 'BANGLADESH-KHULNA', R: 'BANGLADESH-RAJSHAHI'
+      };
+      const inferred = twoMap[code] || oneMap[code[0]];
+      if (inferred && (!profile.indianMission || profile.indianMission === 'BANGLADESH-DHAKA')) {
+        return inferred;
+      }
     }
     return profile.indianMission || 'BANGLADESH-DHAKA';
   }
 
+  function getTodayDDMMYYYY() {
+    const today = new Date();
+    return `${String(today.getDate()).padStart(2, '0')}/${String(today.getMonth() + 1).padStart(2, '0')}/${today.getFullYear()}`;
+  }
+
   function getSafeArrivalDate(raw) {
+    // On Registration, always default cleanly to today's date (DD/MM/YYYY) if missing or past
+    if (window.location.href.toLowerCase().includes('registration')) {
+      return getTodayDDMMYYYY();
+    }
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     if (raw) {
@@ -106,7 +123,7 @@
         if (!isNaN(dt.getTime()) && dt >= today) return norm;
       }
     }
-    return `${String(today.getDate()).padStart(2, '0')}/${String(today.getMonth() + 1).padStart(2, '0')}/${today.getFullYear()}`;
+    return getTodayDDMMYYYY();
   }
 
   function extractTempApplicationId() {
