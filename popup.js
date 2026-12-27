@@ -375,7 +375,8 @@
         if (extracted.photoDataUrl) profile.photoDataUrl = extracted.photoDataUrl;
         if (appState.geminiApiKey && extracted.base64Pdf) {
           try {
-            const aiRes = await PassportTools.extractBgdPdfWithGemini(extracted.base64Pdf, appState.geminiApiKey);
+            btnExtractPassport.textContent = 'AI Reading Passport PDF...';
+            const aiRes = await PassportTools.extractPassportWithGemini(extracted.base64Pdf, 'application/pdf', appState.geminiApiKey);
             for (const [k, v] of Object.entries(aiRes.fields || {})) {
               if (v && String(v).trim()) profile[k] = String(v).trim();
             }

@@ -214,7 +214,11 @@
         'presentHouse', 'presentCity', 'presentDistrict', 'presentPostal', 'presentPhone', 'presentMobile',
         'permHouse', 'permCity', 'permState',
         'fatherName', 'fatherBirthPlace', 'motherName', 'motherBirthPlace',
+        'spouseName', 'spouseBirthPlace',
         'employerName', 'designation', 'employerAddress', 'employerPhone',
+        'patientName', 'patientDob', 'patientNationality', 'patientPassportNo', 'patientApplicationId',
+        'visaDurationMonths', 'noOfEntries', 'portOfArrival', 'portOfExit',
+        'prevStayAddr1', 'prevStayAddr2', 'prevVisitCities', 'prevVisaNo', 'prevVisaType', 'prevVisaPlace', 'prevVisaIssueDate', 'countriesVisited10Yrs',
         'refIndiaName', 'refIndiaAddr1', 'refIndiaAddr2', 'refIndiaPhone',
         'refHomeName', 'refHomeAddr1', 'refHomeAddr2', 'refHomePhone'
       ];
