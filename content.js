@@ -12,8 +12,8 @@
 (function () {
   'use strict';
 
-  if (window.__AUTOFILL_PRO_V34_LOADED__) return;
-  window.__AUTOFILL_PRO_V34_LOADED__ = true;
+  if (window.__AUTOFILL_PRO_V35_LOADED__) return;
+  window.__AUTOFILL_PRO_V35_LOADED__ = true;
 
   const STATE_KEY = 'autofill_pro_state_v2';
   const SESSION_KEY = 'autofill_pro_active_session';
@@ -33,7 +33,17 @@
   function isRealValue(v) {
     if (v === undefined || v === null) return false;
     const s = String(v).trim().toUpperCase();
-    return s !== '' && s !== 'NILL' && s !== 'NIL' && s !== 'N/A' && s !== 'NA';
+    return (
+      s !== '' &&
+      s !== 'NILL' &&
+      s !== 'NIL' &&
+      s !== 'N/A' &&
+      s !== 'NA' &&
+      s !== '/RANK' &&
+      s !== 'RANK' &&
+      s !== 'NUMBER' &&
+      s !== '( DD/MM/YYYY )'
+    );
   }
 
   function getDisplayName(p) {
@@ -102,6 +112,18 @@
       }
       node = node.parentElement;
     }
+    const rowBox = el.closest('tr, .row, .form-group, .form_row');
+    if (rowBox) {
+      const firstCell = rowBox.querySelector('td:first-child, .col-1, .col-md-4, .col-sm-4, .label');
+      if (firstCell && !firstCell.contains(el)) {
+        const txt = cleanLabelText(firstCell.textContent);
+        if (txt && txt.length >= 2 && txt.length < 200) return txt;
+      }
+      if (el.type === 'radio' || el.type === 'checkbox') {
+        const rowTxt = cleanLabelText(rowBox.textContent);
+        if (rowTxt && rowTxt.length < 260) return rowTxt;
+      }
+    }
     if (el.tagName === 'SELECT' && el.options && el.options.length > 0) {
       const firstOpt = cleanLabelText(el.options[0].text);
       if (firstOpt) return firstOpt;
@@ -122,8 +144,8 @@
     return rect.width > 0 && rect.height > 0;
   }
 
-  function dispatchFieldEvents(el) {
-    el.dispatchEvent(new Event('focus', { bubbles: true }));
+  function dispatchFieldEvents(el, skipFocus = false) {
+    if (!skipFocus) el.dispatchEvent(new Event('focus', { bubbles: true }));
     el.dispatchEvent(new Event('input', { bubbles: true }));
     el.dispatchEvent(new Event('change', { bubbles: true }));
     el.dispatchEvent(new Event('keyup', { bubbles: true }));
@@ -237,14 +259,15 @@
 
       for (const r of group) {
         const rv = normalize(r.value);
+        const nextTxt = normalize((r.nextSibling && r.nextSibling.nodeType === 3 ? r.nextSibling.textContent : '') || '');
         const rlbl = normalize(getElementLabel(r));
-        const isYes = rv === 'Y' || rv === 'YES' || rv === '1' || rlbl === 'YES';
-        const isNo = rv === 'N' || rv === 'NO' || rv === '0' || rlbl === 'NO';
-        if ((wantYes && isYes) || (wantNo && isNo) || rv === normVal || rlbl === normVal) {
+        const isYes = rv === 'Y' || rv === 'YES' || rv === '1' || nextTxt === 'YES' || rlbl === 'YES';
+        const isNo = rv === 'N' || rv === 'NO' || rv === '0' || rv === '2' || nextTxt === 'NO' || rlbl === 'NO';
+        if ((wantYes && isYes) || (wantNo && isNo) || rv === normVal || nextTxt === normVal) {
           if (!r.checked) {
             r.checked = true;
             r.click();
-            dispatchFieldEvents(r);
+            dispatchFieldEvents(r, true);
           }
           highlightElement(r);
           return true;
@@ -262,18 +285,28 @@
     )?.set;
     if (nativeSetter) nativeSetter.call(el, strVal);
     else el.value = strVal;
-    dispatchFieldEvents(el);
+    // Skip `focus` on text/date inputs so jQuery Datepicker doesn't pop up & overwrite `( dd/mm/yyyy )`!
+    dispatchFieldEvents(el, true);
     if (wasReadOnly) el.readOnly = true;
+    const dp = document.getElementById('ui-datepicker-div');
+    if (dp) dp.style.display = 'none';
     highlightElement(el);
     return true;
   }
 
   function attachApplicantPhoto(photoDataUrl) {
     if (!photoDataUrl || !photoDataUrl.startsWith('data:image/')) return false;
+    // NEVER attach applicant JPG photo on PDF Document Upload pages!
+    const pageText = (document.body?.innerText || '').toLowerCase();
+    const url = window.location.href.toLowerCase();
+    if (pageText.includes('document upload') || pageText.includes('format pdf') || url.includes('uploaddoc')) {
+      return false;
+    }
     const fileInputs = Array.from(document.querySelectorAll('input[type="file"]')).filter(isElementVisible);
     const target = fileInputs.find((inp) => {
       const sig = `${inp.id || ''} ${inp.name || ''} ${inp.accept || ''} ${getElementLabel(inp)}`.toLowerCase();
-      return /photo|image|pic|file|upload/.test(sig) || fileInputs.length === 1;
+      if (/pdf/.test(sig) && !/image|jpg|jpeg|photo/.test(sig)) return false;
+      return /photo|image|pic|upload/.test(sig) || fileInputs.length === 1;
     });
     if (!target) return false;
     try {
@@ -287,7 +320,7 @@
       const dt = new DataTransfer();
       dt.items.add(file);
       target.files = dt.files;
-      dispatchFieldEvents(target);
+      dispatchFieldEvents(target, true);
       highlightElement(target);
       return true;
     } catch (_) {
@@ -311,18 +344,18 @@
     { get: (p) => p.surname, wave: 1, selectors: ['#surname', '[name="appl.surname"]', '[name="surname"]'], labelPatterns: [/surname/i, /last\s*name/i] },
     { get: (p) => p.givenName, wave: 1, selectors: ['#given_name', '#applname', '[name="appl.applname"]', '[name="given_name"]'], labelPatterns: [/given\s*name/i, /first\s*name/i] },
     { get: (p) => p.gender, wave: 1, selectors: ['#gender', '#sex', '[name="appl.sex"]', '[name="sex"]'], labelPatterns: [/^gender/i, /^sex$/i] },
-    { get: (p) => p.birthPlace, wave: 1, selectors: ['#birth_place', '[name="appl.birth_place"]'], labelPatterns: [/town\/city\s*of\s*birth/i, /place\s*of\s*birth/i] },
-    { get: (p) => p.birthCountry, wave: 1, selectors: ['#birth_country', '[name="appl.birth_country"]'], labelPatterns: [/country\s*of\s*birth/i] },
-    { get: (p) => p.nationalId, wave: 1, selectors: ['#nic_no', '[name="appl.nic_no"]'], labelPatterns: [/citizenship\/national\s*id/i, /national\s*id/i] },
-    { get: (p) => p.religion, wave: 1, selectors: ['#religion', '[name="appl.religion"]'], labelPatterns: [/religion/i] },
-    { get: (p) => p.visibleMark, allowNill: true, wave: 1, selectors: ['#identity_marks', '#visual_mark', '[name="appl.visual_mark"]'], labelPatterns: [/visible\s*identification\s*mark/i] },
-    { get: (p) => p.education, wave: 1, selectors: ['#edu_code', '#education', '[name="appl.edu_code"]'], labelPatterns: [/educational\s*qualification/i] },
-    { get: (p) => p.nationalityBy, wave: 1, selectors: ['#nationality_by', '[name="appl.nationality_by"]'], labelPatterns: [/acquire\s*nationality/i] },
-    { get: (p) => p.passportNumber, wave: 1, selectors: ['#passport_no', '#passport_number', '[name="appl.passport_number"]', '[name="passport_no"]'], labelPatterns: [/passport\s*number/i, /passport\s*no/i] },
-    { get: (p) => p.passportIssuePlace, wave: 1, selectors: ['#passport_issue_place', '[name="appl.passport_issue_place"]'], labelPatterns: [/place\s*of\s*issue/i] },
-    { get: (p) => p.passportIssueDate, wave: 1, selectors: ['#passport_issue_date', '[name="appl.passport_issue_date"]'], labelPatterns: [/date\s*of\s*issue/i] },
-    { get: (p) => p.passportExpiryDate, wave: 1, selectors: ['#passport_expiry_date', '[name="appl.passport_expiry_date"]'], labelPatterns: [/date\s*of\s*expiry/i] },
-    { get: (p) => p.otherPassport || 'NO', wave: 1, selectors: ['[name="other_ppt"]', '[name="appl.other_ppt"]'], labelPatterns: [/other\s*valid\s*passport/i] },
+    { get: (p) => p.birthPlace, wave: 1, selectors: ['#birth_place', '#appl_birth_place', '[name="appl.birth_place"]', '[name="birth_place"]'], labelPatterns: [/town\s*\/\s*city\s*of\s*birth/i, /place\s*of\s*birth/i] },
+    { get: (p) => p.birthCountry || 'BANGLADESH', wave: 1, selectors: ['#birth_country', '#appl_birth_country', '[name="appl.birth_country"]', '[name="birth_country"]'], labelPatterns: [/country(?:\s*\/\s*region)?\s*of\s*birth/i] },
+    { get: (p) => p.nationalId, wave: 1, selectors: ['#nic_no', '[name="appl.nic_no"]', '[name="nic_no"]'], labelPatterns: [/citizenship\s*\/\s*national\s*id/i, /national\s*id/i] },
+    { get: (p) => p.religion, wave: 1, selectors: ['#religion', '[name="appl.religion"]', '[name="religion"]'], labelPatterns: [/religion/i] },
+    { get: (p) => p.visibleMark, allowNill: true, wave: 1, selectors: ['#identity_marks', '#visual_mark', '[name="appl.visual_mark"]', '[name="visual_mark"]'], labelPatterns: [/visible\s*identification\s*mark/i] },
+    { get: (p) => p.education, wave: 1, selectors: ['#edu_code', '#education', '#appl_edu_code', '[name="appl.edu_code"]', '[name="edu_code"]'], labelPatterns: [/educational\s*qualification/i] },
+    { get: (p) => p.nationalityBy || 'BY BIRTH', wave: 1, selectors: ['#nationality_by', '#appl_nationality_by', '[name="appl.nationality_by"]', '[name="nationality_by"]'], labelPatterns: [/acquire\s*nationality/i] },
+    { get: (p) => p.passportNumber, wave: 1, selectors: ['#passport_no', '#passport_number', '[name="appl.passport_number"]', '[name="appl.passport_no"]', '[name="passport_no"]'], labelPatterns: [/passport\s*number/i, /^passport\s*no/i] },
+    { get: (p) => p.passportIssuePlace, wave: 1, selectors: ['#passport_issue_place', '[name="appl.passport_issue_place"]', '[name="passport_issue_place"]'], labelPatterns: [/place\s*of\s*issue/i] },
+    { get: (p) => p.passportIssueDate, wave: 1, selectors: ['#passport_issue_date', '[name="appl.passport_issue_date"]', '[name="passport_issue_date"]'], labelPatterns: [/date\s*of\s*issue/i] },
+    { get: (p) => p.passportExpiryDate, wave: 1, selectors: ['#passport_expiry_date', '[name="appl.passport_expiry_date"]', '[name="passport_expiry_date"]'], labelPatterns: [/date\s*of\s*expiry/i] },
+    { get: (p) => p.otherPassport || 'NO', wave: 1, selectors: ['[name="other_ppt"]', '[name="appl.other_ppt"]', '[name="other_passport"]', '#other_ppt_2', '#other_ppt_no'], labelPatterns: [/other\s*valid\s*passport/i, /identity\s*certificate/i] },
 
     // Step 3: Contact, Family & Profession
     { get: (p) => p.presentHouse, wave: 1, selectors: ['#pres_add1', '[name="appl.pres_add1"]'], labelPatterns: [/house\s*no.*street/i] },
@@ -361,8 +394,8 @@
     { get: (p) => p.militaryOrg || 'NO', wave: 1, selectors: ['[name="prev_org"]', '[name="appl.prev_org"]'], labelPatterns: [/military|semi-military|police/i] },
 
     // Step 4: Visa, Medical, Previous Visit & References
-    { get: (p) => (p.placesToVisit || p.placesToVisit1 || '').split(',')[0]?.trim(), wave: 1, selectors: ['#place_visit1', '[name="appl.place_visit1"]'], labelPatterns: [/places.*visited.*1/i, /places\s*likely\s*to\s*be\s*visited/i] },
-    { get: (p) => (p.placesToVisit || '').split(',').slice(1).join(', ').trim() || p.placesToVisit2 || '', wave: 1, selectors: ['#place_visit2', '[name="appl.place_visit2"]'], labelPatterns: [/places.*visited.*2/i] },
+    { get: (p) => (p.placesToVisit || p.placesToVisit1 || '').split(',')[0]?.trim(), wave: 1, selectors: ['#place_visit1', '[name="appl.place_visit1"]'], labelPatterns: [/places\s*(?:likely\s*)?to\s*be\s*visited/i] },
+    { get: (p) => (p.placesToVisit || '').split(',').slice(1).join(', ').trim() || p.placesToVisit2 || '', wave: 1, selectors: ['#place_visit2', '[name="appl.place_visit2"]'], labelPatterns: [/places.*visited.*2/i, /^["']+$/] },
     { get: (p) => p.visaDurationMonths, wave: 1, selectors: ['#visa_duration', '[name="appl.visa_duration"]'], labelPatterns: [/duration\s*of\s*visa/i] },
     { get: (p) => p.noOfEntries, wave: 1, selectors: ['#entries', '[name="appl.entries"]'], labelPatterns: [/no\.?\s*of\s*entries/i] },
     { get: (p) => p.portOfArrival, wave: 1, selectors: ['#entry_port', '[name="appl.entry_port"]'], labelPatterns: [/port\s*of\s*arrival/i] },
@@ -654,6 +687,90 @@
       const arrivalVal = getSafeArrivalDate(profile.expectedArrivalDate);
       if (visibleTextInputs.length >= 4 && !visibleTextInputs[3].value.trim()) {
         if (setInputValue(visibleTextInputs[3], arrivalVal)) filledCount++;
+      }
+    }
+
+    // Dedicated Step 3 fallback: Mobile input next to ISD dropdown, Permanent Address 2nd set, Father/Mother Name & BirthPlace, HouseWife/Student "Specify below occupation details of"
+    if (document.querySelector('#pres_add1, [name="appl.pres_add1"], #fthrname, [name="appl.fthrname"]') || /address|family/i.test(document.body?.innerText.slice(0, 500) || '')) {
+      const scope = document.querySelector('form') || document.body;
+      const inputs = Array.from(scope.querySelectorAll('input[type="text"], input:not([type])'))
+        .filter((el) => isElementVisible(el) && !el.closest('#__autofill_pro_bar__'));
+
+      // Mobile input right next to ISD <select>
+      const isdSelect = Array.from(scope.querySelectorAll('select')).find((s) => /880|isd/i.test(s.options[s.selectedIndex]?.text || s.id || s.name));
+      if (isdSelect && isRealValue(profile.presentMobile)) {
+        const mobInput = isdSelect.nextElementSibling && isdSelect.nextElementSibling.tagName === 'INPUT'
+          ? isdSelect.nextElementSibling
+          : isdSelect.parentElement?.querySelector('input[type="text"], input:not([type])');
+        if (mobInput && !mobInput.value.trim() && setInputValue(mobInput, profile.presentMobile)) filledCount++;
+      }
+
+      // Duplicate labels on Step 3 (Present vs Permanent Address; Father vs Mother Name & Place of Birth)
+      const byLabel = (re) => inputs.filter((el) => re.test(getElementLabel(el)));
+      const houses = byLabel(/^house\s*no/i);
+      if (houses[0] && !houses[0].value.trim() && isRealValue(profile.presentHouse) && setInputValue(houses[0], profile.presentHouse)) filledCount++;
+      if (houses[1] && !houses[1].value.trim() && isRealValue(profile.permHouse || profile.presentHouse) && setInputValue(houses[1], profile.permHouse || profile.presentHouse)) filledCount++;
+
+      const cities = byLabel(/^village\/town\/city/i);
+      if (cities[0] && !cities[0].value.trim() && isRealValue(profile.presentCity) && setInputValue(cities[0], profile.presentCity)) filledCount++;
+      if (cities[1] && !cities[1].value.trim() && isRealValue(profile.permCity || profile.presentCity) && setInputValue(cities[1], profile.permCity || profile.presentCity)) filledCount++;
+
+      const states = byLabel(/^state\/province\/district/i);
+      if (states[0] && !states[0].value.trim() && isRealValue(profile.presentDistrict || profile.presentState) && setInputValue(states[0], profile.presentDistrict || profile.presentState)) filledCount++;
+      if (states[1] && !states[1].value.trim() && isRealValue(profile.permState || profile.presentDistrict) && setInputValue(states[1], profile.permState || profile.presentDistrict)) filledCount++;
+
+      const names = byLabel(/^name$/i);
+      if (names[0] && !names[0].value.trim() && isRealValue(profile.fatherName) && setInputValue(names[0], profile.fatherName)) filledCount++;
+      if (names[1] && !names[1].value.trim() && isRealValue(profile.motherName) && setInputValue(names[1], profile.motherName)) filledCount++;
+
+      const birthPlaces = byLabel(/^place\s*of\s*birth$/i);
+      if (birthPlaces[0] && !birthPlaces[0].value.trim() && isRealValue(profile.fatherBirthPlace) && setInputValue(birthPlaces[0], profile.fatherBirthPlace)) filledCount++;
+      if (birthPlaces[1] && !birthPlaces[1].value.trim() && isRealValue(profile.motherBirthPlace) && setInputValue(birthPlaces[1], profile.motherBirthPlace)) filledCount++;
+
+      // HouseWife/Student/Minor "Specify below occupation details of*" dropdown
+      const occOfSelect = Array.from(scope.querySelectorAll('select')).find((s) =>
+        isElementVisible(s) && /specify\s*below\s*occupation/i.test(getElementLabel(s))
+      );
+      if (occOfSelect && (!occOfSelect.value || /select/i.test(occOfSelect.options[occOfSelect.selectedIndex]?.text || ''))) {
+        const want = (profile.maritalStatus === '0' || normalize(profile.maritalStatus) === 'MARRIED') ? 'HUSBAND' : 'FATHER';
+        if (setSelectValue(occOfSelect, want) || setSelectValue(occOfSelect, 'SPOUSE') || setSelectValue(occOfSelect, 'FATHER')) filledCount++;
+      }
+    }
+
+    // Dedicated Step 4 Reference Section fallback (India Ref: Name, Addr1, Addr2, State->District, Phone; BD Ref: Name, Addr1, Addr2, Phone)
+    if (window.location.href.toLowerCase().includes('visa') || /reference\s*name\s*in\s*india/i.test(document.body?.innerText || '')) {
+      const scope = document.querySelector('form') || document.body;
+      const refInputs = Array.from(scope.querySelectorAll('input[type="text"], input:not([type])'))
+        .filter((el) => isElementVisible(el) && !el.closest('#__autofill_pro_bar__'));
+
+      const idxIndia = refInputs.findIndex((el) => /reference\s*name\s*in\s*india/i.test(getElementLabel(el)) || /nameofsponsor_ind/i.test(el.id + el.name));
+      if (idxIndia >= 0) {
+        if (!refInputs[idxIndia].value.trim() && isRealValue(profile.refIndiaName) && setInputValue(refInputs[idxIndia], profile.refIndiaName)) filledCount++;
+        if (refInputs[idxIndia + 1] && !refInputs[idxIndia + 1].value.trim() && isRealValue(profile.refIndiaAddr1 || profile.refIndiaAddress) && setInputValue(refInputs[idxIndia + 1], profile.refIndiaAddr1 || profile.refIndiaAddress)) filledCount++;
+        if (refInputs[idxIndia + 2] && !refInputs[idxIndia + 2].value.trim() && isRealValue(profile.refIndiaAddr2) && setInputValue(refInputs[idxIndia + 2], profile.refIndiaAddr2)) filledCount++;
+        // Phone is right after District select
+        const phoneIndia = refInputs.slice(idxIndia + 1, idxIndia + 6).find((el) => /^phone$/i.test(getElementLabel(el)) || /phoneofsponsor_ind/i.test(el.id + el.name));
+        if (phoneIndia && !phoneIndia.value.trim() && isRealValue(profile.refIndiaPhone) && setInputValue(phoneIndia, profile.refIndiaPhone)) filledCount++;
+      }
+
+      // District dropdown in India (retry after State AJAX loads!)
+      const distSelect = Array.from(scope.querySelectorAll('select')).find((s) =>
+        isElementVisible(s) && (/^district$/i.test(getElementLabel(s)) || /distofsponsor_ind/i.test(s.id + s.name))
+      );
+      if (distSelect && isRealValue(profile.refIndiaDistrict)) {
+        for (let r = 0; r < 6; r++) {
+          if (setSelectValue(distSelect, profile.refIndiaDistrict)) { filledCount++; break; }
+          await sleep(450);
+        }
+      }
+
+      const idxBd = refInputs.findIndex((el) => /reference\s*name\s*in\s*(?:bangladesh|home)/i.test(getElementLabel(el)) || /nameofsponsor_msn/i.test(el.id + el.name));
+      if (idxBd >= 0) {
+        if (!refInputs[idxBd].value.trim() && isRealValue(profile.refHomeName) && setInputValue(refInputs[idxBd], profile.refHomeName)) filledCount++;
+        if (refInputs[idxBd + 1] && !refInputs[idxBd + 1].value.trim() && isRealValue(profile.refHomeAddr1 || profile.refHomeAddress) && setInputValue(refInputs[idxBd + 1], profile.refHomeAddr1 || profile.refHomeAddress)) filledCount++;
+        if (refInputs[idxBd + 2] && !refInputs[idxBd + 2].value.trim() && isRealValue(profile.refHomeAddr2) && setInputValue(refInputs[idxBd + 2], profile.refHomeAddr2)) filledCount++;
+        const phoneBd = refInputs.slice(idxBd + 1, idxBd + 6).find((el) => /^phone$/i.test(getElementLabel(el)) || /phoneofsponsor_msn/i.test(el.id + el.name));
+        if (phoneBd && !phoneBd.value.trim() && isRealValue(profile.refHomePhone) && setInputValue(phoneBd, profile.refHomePhone)) filledCount++;
       }
     }
 
