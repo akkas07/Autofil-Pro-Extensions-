@@ -17,8 +17,8 @@
 (function () {
   'use strict';
 
-  if (window.__AUTOFILL_PRO_V426_LOADED__) return;
-  window.__AUTOFILL_PRO_V426_LOADED__ = true;
+  if (window.__AUTOFILL_PRO_V431_LOADED__) return;
+  window.__AUTOFILL_PRO_V431_LOADED__ = true;
 
   const STATE_KEY = 'autofill_pro_state_v2';
   const SESSION_KEY = 'autofill_pro_active_session';
@@ -502,15 +502,15 @@
 
   // ==================== FIELD MAPPING RULES ====================
   const FIELD_RULES = [
-    // Step 1: Registration
-    { get: (p) => p.countryApplyingFrom || 'BANGLADESH', wave: 1, selectors: ['#country_id', '#countrycode', '#country', '[name="countrycode"]', '[name="country_id"]', '[name="country"]', '[name="appl.country"]'], labelPatterns: [/applying\s*visa\s*from/i, /select\s*country/i] },
-    { get: (p) => inferMissionFromProfile(p), wave: 2, selectors: ['#missioncode_id', '#missioncode', '#mission_id', '#mission', '[name="missioncode"]', '[name="missioncode_id"]', '[name="mission"]'], labelPatterns: [/indian\s*mission/i, /select\s*mission/i] },
-    { get: (p) => p.nationality || 'BANGLADESH', wave: 2, selectors: ['#nationality_id', '#nationality', '[name="nationality"]', '[name="nationality_id"]'], labelPatterns: [/nationality\s*\/\s*region/i, /select\s*nationality/i, /^nationality$/i] },
-    { get: (p) => p.dob, wave: 1, selectors: ['#dob_id', '#dob', '[name="dob"]', '[name="dob_id"]', '[name="appl.birthdate"]', '#birthdate'], labelPatterns: [/date\s*of\s*birth/i] },
+    // Step 1: Registration (exact live DOM IDs verified on indianvisa-bangladesh.nic.in/visa/Registration)
+    { get: (p) => p.countryApplyingFrom || 'BANGLADESH', wave: 1, selectors: ['#countryname_id', '#country_id', '#countrycode', '#country', '[name="appl.countryname"]', '[name="countrycode"]', '[name="country_id"]', '[name="country"]', '[name="appl.country"]'], labelPatterns: [/applying\s*visa\s*from/i, /select\s*country/i] },
+    { get: (p) => inferMissionFromProfile(p), wave: 2, selectors: ['#missioncode_id', '#missioncode', '#mission_id', '#mission', '[name="appl.missioncode"]', '[name="missioncode"]', '[name="missioncode_id"]', '[name="mission"]'], labelPatterns: [/indian\s*mission/i, /select\s*mission/i] },
+    { get: (p) => p.nationality || 'BANGLADESH', wave: 2, selectors: ['#nationality_id', '#nationality', '[name="appl.nationality"]', '[name="nationality"]', '[name="nationality_id"]'], labelPatterns: [/nationality\s*\/\s*region/i, /select\s*nationality/i, /^nationality$/i] },
+    { get: (p) => p.dob, wave: 1, selectors: ['#dob_id', '#dob', '[name="appl.birthdate"]', '[name="dob"]', '[name="dob_id"]', '#birthdate'], labelPatterns: [/date\s*of\s*birth/i] },
     // Fill Email ID FIRST, then Re-enter Email ID SECOND so NIC's "Email ids do not match" check always passes!
-    { get: (p) => p.email, wave: 1, selectors: ['#email_id', '#email', '[name="email"]', '[name="appl.email"]'], labelPatterns: [/^email\s*id$/i, /^email\s*address$/i, /^email$/i] },
-    { get: (p) => p.email, wave: 1, selectors: ['#reemail_id', '#reemail', '#email_re_id', '[name="reemail"]', '[name="re_email"]', '[name="confirm_email"]'], labelPatterns: [/re-?enter\s*email/i, /confirm\s*email/i] },
-    { get: (p) => getSafeArrivalDate(p.expectedArrivalDate), wave: 1, selectors: ['#journeydate', '#journeydate_id', '#expected_arrival_date', '#expecteddate', '#arrival_date', '#arrival_date_id', '#doj', '[name="journeydate"]', '[name="expected_arrival_date"]', '[name="appl.journeydate"]'], labelPatterns: [/expected\s*date\s*of\s*(?:arrival|journey)/i, /date\s*of\s*arrival/i] },
+    { get: (p) => p.email, wave: 1, selectors: ['#email_id', '#email', '[name="appl.email"]', '[name="email"]'], labelPatterns: [/^email\s*id$/i, /^email\s*address$/i, /^email$/i] },
+    { get: (p) => p.email, wave: 1, selectors: ['#email_re_id', '#reemail_id', '#reemail', '[name="appl.email_re"]', '[name="reemail"]', '[name="re_email"]', '[name="confirm_email"]'], labelPatterns: [/re-?enter\s*email/i, /confirm\s*email/i] },
+    { get: (p) => getSafeArrivalDate(p.expectedArrivalDate), wave: 1, selectors: ['#jouryney_id', '#journeydate', '#journeydate_id', '#expected_arrival_date', '#expecteddate', '#arrival_date', '#arrival_date_id', '#doj', '[name="appl.journeydate"]', '[name="journeydate"]', '[name="expected_arrival_date"]'], labelPatterns: [/expected\s*date\s*of\s*(?:arrival|journey)/i, /date\s*of\s*arrival/i] },
     { get: (p) => p.visaType || 'TOURIST VISA', wave: 3, selectors: ['#visa_type_id', '#visa_type', '#visa_service', '#visaservice_id', '[name="visa_type"]', '[name="visa_service"]', '[name="appl.visa_type"]'], labelPatterns: [/visiting\s*india\s*for/i, /visa\s*type/i, /type\s*of\s*visa/i, /visa\s*service/i] },
     { get: (p) => p.visaPurpose || 'TOURISM', wave: 3, selectors: ['#purpose_id', '#purpose', '[name="purpose"]', '[name="appl.purpose"]', '#visa_subtype'], labelPatterns: [/^purpose/i, /visa\s*sub\s*type/i] },
 
@@ -1347,18 +1347,11 @@
   }
 
   /**
-   * Select2-aware filler specifically for "Visiting India for*" ("Select Purpose") on Registration!
-   * Select2 hides the underlying <select> and uses a custom .select2-selection + .select2-results__option UI.
+   * Chosen & Select2-aware filler specifically for "Visiting India for*" ("Select Purpose") on Registration!
+   * Live indianvisa-bangladesh.nic.in uses jQuery Chosen (#visaPurposeDropdown_chosen -> a.chosen-single + ul.chosen-results li.active-result).
    */
   async function fillSelect2VisitingFor(visaTypeRaw) {
     const want = normalize(visaTypeRaw || 'TOURIST VISA');
-    // Find the hidden or visible <select> containing "Select Purpose" / "BUSINESS VISA (B1)" / "TOURIST VISA"
-    const allSelects = Array.from(document.querySelectorAll('select'))
-      .filter((s) => !s.closest('#__autofill_pro_bar__, #__afp_start_modal__, #__afp_photo_modal__, #__afp_ref_modal__, #__afp_doc_modal__'));
-    const purposeSelect = allSelects.find((s) =>
-      Array.from(s.options).some((o) => /select\s*purpose|business\s*visa\s*\(b1\)|tourist\s*visa\s*\(t1\)/i.test(o.text))
-    );
-    if (!purposeSelect) return false;
 
     const matchScore = (optText) => {
       const t = normalize(optText);
@@ -1372,8 +1365,8 @@
         return -1;
       }
       if (want.includes('TOURIST')) {
-        if (t.startsWith('TOURIST VISA T1') || t.includes('TOURIST VISA T1')) return 100;
-        if (t.startsWith('TOURIST VISA')) return 90;
+        if (t.includes('TOURIST VISA T1') || t.startsWith('TOURIST VISA T1')) return 100;
+        if (t.startsWith('TOURIST VISA') || t.includes('TOURIST VISA')) return 90;
         return -1;
       }
       if (want.includes('DOUBLE')) {
@@ -1401,6 +1394,43 @@
       return -1;
     };
 
+    // 1. jQuery Chosen (#visaPurposeDropdown_chosen — exact widget used on indianvisa-bangladesh.nic.in/visa/Registration!)
+    const chosenBox = document.getElementById('visaPurposeDropdown_chosen') ||
+      document.querySelector('#purpose_div_id .chosen-container, .chosen-container-single');
+    if (chosenBox && isElementVisible(chosenBox)) {
+      const single = chosenBox.querySelector('a.chosen-single');
+      const currentTxt = single?.querySelector('span')?.textContent || '';
+      if (matchScore(currentTxt) >= 90) return true;
+
+      if (single) {
+        single.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+        single.click();
+        await sleep(250);
+
+        const items = Array.from(chosenBox.querySelectorAll('ul.chosen-results li.active-result, ul.chosen-results li'));
+        let bestLi = null, bestSc = 0;
+        for (const li of items) {
+          const sc = matchScore(li.textContent);
+          if (sc > bestSc) { bestSc = sc; bestLi = li; }
+        }
+        if (bestLi) {
+          bestLi.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+          bestLi.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true }));
+          bestLi.click();
+          await sleep(180);
+          return true;
+        }
+      }
+    }
+
+    // 2. Select2 / standard <select> fallback
+    const allSelects = Array.from(document.querySelectorAll('select'))
+      .filter((s) => !s.closest('#__autofill_pro_bar__, #__afp_start_modal__, #__afp_photo_modal__, #__afp_ref_modal__, #__afp_doc_modal__'));
+    const purposeSelect = document.getElementById('visaPurposeDropdown') || allSelects.find((s) =>
+      Array.from(s.options).some((o) => /select\s*purpose|business\s*visa\s*\(b1\)|tourist\s*visa\s*\(t1\)/i.test(o.text))
+    );
+    if (!purposeSelect) return false;
+
     const options = Array.from(purposeSelect.options);
     let bestOpt = null, bestScore = 0;
     for (const o of options) {
@@ -1409,14 +1439,12 @@
     }
     if (!bestOpt) return false;
 
-    // Step A: Try native Select2 click (triggers NIC's jQuery change handler to show Purpose & Visa Service!)
     const s2Container = purposeSelect.nextElementSibling?.classList?.contains('select2')
       ? purposeSelect.nextElementSibling
       : purposeSelect.parentElement?.querySelector('.select2-container');
     const s2Trigger = s2Container?.querySelector('.select2-selection');
 
     if (s2Trigger) {
-      // Already selected?
       const currentRendered = s2Trigger.querySelector('.select2-selection__rendered')?.textContent || '';
       if (matchScore(currentRendered) >= 90) return true;
 
@@ -1438,7 +1466,6 @@
       }
     }
 
-    // Step B: Fallback direct <select> set + rendered text update
     purposeSelect.value = bestOpt.value;
     dispatchFieldEvents(purposeSelect, true);
     const rendered = s2Container?.querySelector('.select2-selection__rendered');
@@ -1449,8 +1476,145 @@
     return true;
   }
 
+  /**
+   * Dedicated zero-race-condition sequential engine for Step 1 (https://indianvisa-bangladesh.nic.in/visa/Registration)
+   * Exact live DOM IDs: #countryname_id -> #missioncode_id -> #nationality_id -> #dob_id -> #email_id -> #email_re_id -> #jouryney_id -> #visaPurposeDropdown_chosen
+   */
+  async function fillLiveRegistrationPage(profile) {
+    let filledCount = 0;
+    const countryEl = document.getElementById('countryname_id') || document.querySelector('[name="appl.countryname"]');
+    const missionEl = document.getElementById('missioncode_id') || document.querySelector('[name="appl.missioncode"]');
+    const natEl = document.getElementById('nationality_id') || document.querySelector('[name="appl.nationality"]');
+    const dobEl = document.getElementById('dob_id') || document.querySelector('[name="appl.birthdate"]');
+    const emailEl = document.getElementById('email_id') || document.querySelector('[name="appl.email"]');
+    const reEmailEl = document.getElementById('email_re_id') || document.querySelector('[name="appl.email_re"]');
+    const journeyEl = document.getElementById('jouryney_id') || document.querySelector('[name="appl.journeydate"]');
+
+    // 1. Country/Region you are applying visa from* -> BANGLADESH (BGD)
+    if (countryEl) {
+      if (countryEl.value !== 'BGD') {
+        if (!setSelectValue(countryEl, profile.countryApplyingFrom || 'BANGLADESH')) {
+          countryEl.value = 'BGD';
+          countryEl.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        filledCount++;
+        // Let change_pia("BGD", "missioncode_id") finish resetting #missioncode_id before touching it!
+        await sleep(450);
+      } else {
+        filledCount++;
+      }
+    }
+
+    // 2. Indian Mission/Office* -> BGDS (Sylhet), BGDD (Dhaka), BGDC (Chittagong), BGDK (Khulna), BGDR (Rajshahi)
+    if (missionEl) {
+      const missionName = inferMissionFromProfile(profile);
+      const missionCodeMap = {
+        'BANGLADESH-CHITTAGONG': 'BGDC',
+        'BANGLADESH-DHAKA': 'BGDD',
+        'BANGLADESH-KHULNA': 'BGDK',
+        'BANGLADESH-RAJSHAHI': 'BGDR',
+        'BANGLADESH-SYLHET': 'BGDS'
+      };
+      const wantCode = missionCodeMap[missionName] || 'BGDD';
+
+      for (let i = 0; i < 12; i++) {
+        if (missionEl.options.length > 1) break;
+        await sleep(300);
+      }
+
+      if (missionEl.value !== wantCode) {
+        const hasCode = Array.from(missionEl.options).some((o) => o.value === wantCode);
+        if (hasCode) {
+          missionEl.value = wantCode;
+          missionEl.dispatchEvent(new Event('change', { bubbles: true }));
+          missionEl.dispatchEvent(new Event('blur', { bubbles: true }));
+          highlightElement(missionEl);
+          filledCount++;
+        } else if (setSelectValue(missionEl, missionName)) {
+          filledCount++;
+        }
+      } else {
+        // Already selected, make sure nationality options exist
+        if (natEl && natEl.options.length <= 1) {
+          missionEl.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        filledCount++;
+      }
+    }
+
+    // 3. Nationality/Region* -> Wait for POST /visa/json/fetchNationality (263 options), then select BANGLADESH (BGD)
+    if (natEl) {
+      for (let i = 0; i < 20; i++) {
+        if (Array.from(natEl.options).some((o) => o.value === 'BGD' || normalize(o.text) === 'BANGLADESH')) break;
+        await sleep(300);
+      }
+      const natTarget = profile.nationality || 'BANGLADESH';
+      if (natEl.value !== 'BGD' && normalize(natEl.options[natEl.selectedIndex]?.text || '') !== 'BANGLADESH') {
+        const hasBgd = Array.from(natEl.options).some((o) => o.value === 'BGD');
+        if (hasBgd && normalize(natTarget).includes('BANGLADESH')) {
+          natEl.value = 'BGD';
+          natEl.dispatchEvent(new Event('change', { bubbles: true }));
+          natEl.dispatchEvent(new Event('blur', { bubbles: true }));
+          highlightElement(natEl);
+          filledCount++;
+        } else if (setSelectValue(natEl, natTarget)) {
+          filledCount++;
+        }
+      } else {
+        filledCount++;
+      }
+    }
+
+    // 4. Date of Birth*
+    if (dobEl && isRealValue(profile.dob)) {
+      if (setInputValue(dobEl, normalizeDateDDMMYYYY(profile.dob))) filledCount++;
+    }
+
+    // 5. Email ID* FIRST, then Re-enter Email ID* SECOND (prevents "Email ids do not match.")
+    if (isRealValue(profile.email)) {
+      const em = profile.email.trim();
+      if (emailEl && setInputValue(emailEl, em)) filledCount++;
+      await sleep(80);
+      if (reEmailEl && setInputValue(reEmailEl, em)) filledCount++;
+    }
+
+    // 6. Expected Date of Arrival* (#jouryney_id) -> Today's date DD/MM/YYYY
+    if (journeyEl) {
+      const arrivalVal = getSafeArrivalDate(profile.expectedArrivalDate);
+      if (setInputValue(journeyEl, arrivalVal)) filledCount++;
+      // Safety check after 400ms in case page JS resets #jouryney_id
+      setTimeout(() => {
+        if (!journeyEl.value.trim()) setInputValue(journeyEl, arrivalVal);
+      }, 400);
+    }
+
+    // 7. Visiting India for* (jQuery Chosen #visaPurposeDropdown_chosen, appears after Nationality AJAX!)
+    for (let v = 0; v < 14; v++) {
+      await sleep(350);
+      const ok = await fillSelect2VisitingFor(profile.visaType || 'TOURIST VISA');
+      if (ok) { filledCount++; break; }
+    }
+
+    return filledCount;
+  }
+
   // ==================== MAIN AUTOFILL ENGINE ====================
   async function runAutofill(profile, isAutoActive = false, allProfiles = null) {
+    // Dedicated sequential engine for live Step 1 Registration (zero AJAX/change_pia race conditions!)
+    if (document.getElementById('countryname_id') && document.getElementById('missioncode_id')) {
+      const filledCount = await fillLiveRegistrationPage(profile);
+      const detectedPage = detectCurrentPage();
+      const hasCaptcha = focusCaptchaField();
+      const statusMsg = `✅ Filled ${filledCount} field(s) (${detectedPage}).${hasCaptcha ? ' Enter CAPTCHA & click Continue!' : ' Ready!'}`;
+      if (allProfiles) renderOnPageWidget(allProfiles, profile.id, isAutoActive, statusMsg);
+      else if (chrome?.storage?.local) {
+        chrome.storage.local.get([STATE_KEY], (res) => {
+          renderOnPageWidget(res[STATE_KEY]?.profiles || [profile], profile.id, isAutoActive, statusMsg);
+        });
+      }
+      return { ok: true, filledCount, detectedPage };
+    }
+
     const usedElements = new Set();
     const pendingWave2And3 = [];
     let filledCount = 0;
