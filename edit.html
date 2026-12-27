@@ -31,7 +31,7 @@
         </div>
       </div>
 
-      <form id="fullProfileForm" autocomplete="off">
+      <form id="fullProfileForm" autocomplete="off" novalidate>
 
         <!-- 1. PERSONAL DETAILS -->
         <section class="section-block" data-section="personal">
@@ -483,7 +483,8 @@
         </section>
 
         <div class="bottom-save-row">
-          <button type="submit" id="btnSaveBottom" class="btn-purple-primary">Save Changes</button>
+          <span id="saveToastBottom" class="save-toast hidden">✅ Saved Changes!</span>
+          <button type="button" id="btnSaveBottom" class="btn-purple-primary">Save Changes</button>
         </div>
 
       </form>

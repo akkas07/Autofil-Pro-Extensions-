@@ -362,6 +362,8 @@ body {
 .bottom-save-row {
   display: flex;
   justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
   margin-top: 8px;
 }
 

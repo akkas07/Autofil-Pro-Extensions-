@@ -358,33 +358,95 @@
     }
   });
 
+  function showFloatingSavedToast(msg, isError = false) {
+    let t = document.getElementById('__edit_floating_toast__');
+    if (t) t.remove();
+    t = document.createElement('div');
+    t.id = '__edit_floating_toast__';
+    t.textContent = msg;
+    Object.assign(t.style, {
+      position: 'fixed',
+      bottom: '24px',
+      left: '50%',
+      transform: 'translateX(-50%)',
+      zIndex: '99999',
+      background: isError ? '#dc2626' : '#16a34a',
+      color: '#ffffff',
+      padding: '12px 22px',
+      borderRadius: '999px',
+      fontSize: '14px',
+      fontWeight: '800',
+      boxShadow: '0 10px 30px rgba(0,0,0,0.28)'
+    });
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 3200);
+  }
+
   async function saveChanges(e) {
     if (e) e.preventDefault();
-    for (const key of ALL_FIELD_IDS) {
-      const el = document.getElementById('f_' + key);
-      if (!el) continue;
-      profile[key] = el.type === 'checkbox' ? el.checked : el.value.trim();
+    if (!appState) appState = { profiles: [], selectedId: null };
+    if (!Array.isArray(appState.profiles)) appState.profiles = [];
+    if (!profile) profile = VisaParser.createEmptyProfile();
+
+    const btnTop = document.getElementById('btnSaveTop');
+    const btnBottom = document.getElementById('btnSaveBottom');
+    const toastBottom = document.getElementById('saveToastBottom');
+
+    try {
+      for (const key of ALL_FIELD_IDS) {
+        const el = document.getElementById('f_' + key);
+        if (!el) continue;
+        profile[key] = el.type === 'checkbox' ? el.checked : el.value.trim();
+      }
+      profile.photoDataUrl = currentPhotoDataUrl;
+      profile.updatedAt = new Date().toISOString();
+
+      if (profile.prevVisaNo && profile.prevVisaNo.toUpperCase() !== 'NILL') {
+        profile.visitedIndiaBefore = 'YES';
+      }
+
+      const idx = appState.profiles.findIndex((p) => p.id === profile.id);
+      if (idx >= 0) appState.profiles[idx] = profile;
+      else appState.profiles.unshift(profile);
+      appState.selectedId = profile.id;
+
+      const writeStorage = () =>
+        new Promise((resolve, reject) => {
+          chrome.storage.local.set({ [STATE_KEY]: appState }, () => {
+            if (chrome.runtime.lastError) reject(new Error(chrome.runtime.lastError.message));
+            else resolve();
+          });
+        });
+
+      try {
+        await writeStorage();
+      } catch (quotaErr) {
+        // Free up space by trimming rawExtractedText from older profiles if storage is near quota
+        appState.profiles.forEach((p, i) => { if (i > 0) delete p.rawExtractedText; });
+        await writeStorage();
+      }
+
+      updateSectionBadges();
+      saveToast.classList.remove('hidden');
+      if (toastBottom) toastBottom.classList.remove('hidden');
+      if (btnTop) btnTop.textContent = '✓ Saved!';
+      if (btnBottom) btnBottom.textContent = '✓ Saved!';
+      showFloatingSavedToast(`✅ Saved "${VisaParser.getDisplayName(profile).toUpperCase()}" successfully!`);
+
+      setTimeout(() => {
+        saveToast.classList.add('hidden');
+        if (toastBottom) toastBottom.classList.add('hidden');
+        if (btnTop) btnTop.textContent = 'Save Changes';
+        if (btnBottom) btnBottom.textContent = 'Save Changes';
+      }, 2600);
+    } catch (err) {
+      showFloatingSavedToast('❌ Save failed: ' + err.message, true);
     }
-    profile.photoDataUrl = currentPhotoDataUrl;
-    profile.updatedAt = new Date().toISOString();
-
-    if (profile.prevVisaNo && profile.prevVisaNo.toUpperCase() !== 'NILL') {
-      profile.visitedIndiaBefore = 'YES';
-    }
-
-    const idx = appState.profiles.findIndex((p) => p.id === profile.id);
-    if (idx >= 0) appState.profiles[idx] = profile;
-    else appState.profiles.unshift(profile);
-    appState.selectedId = profile.id;
-
-    await new Promise((resolve) => chrome.storage.local.set({ [STATE_KEY]: appState }, resolve));
-    updateSectionBadges();
-    saveToast.classList.remove('hidden');
-    setTimeout(() => saveToast.classList.add('hidden'), 2600);
   }
 
   document.getElementById('fullProfileForm').addEventListener('submit', saveChanges);
   document.getElementById('btnSaveTop').addEventListener('click', saveChanges);
+  document.getElementById('btnSaveBottom').addEventListener('click', saveChanges);
   document.getElementById('fullProfileForm').addEventListener('input', updateSectionBadges);
 
   chrome.storage.local.get([STATE_KEY, TEMP_PASSPORT_KEY], (res) => {
