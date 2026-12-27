@@ -298,6 +298,19 @@
       }
 
       if (photoDataUrl) profile.photoDataUrl = photoDataUrl;
+      if (pendingBgdFile) {
+        const fn = pendingBgdFile.name.toUpperCase();
+        if (!profile.sourceApplicationId) {
+          const fnBgd = fn.match(/\b(BGD[A-Z0-9]{6,15})\b/);
+          if (fnBgd) profile.sourceApplicationId = fnBgd[1];
+        }
+        if (fn.includes('ATTENDANT')) profile.visaType = 'MEDICAL ATTENDANT VISA';
+        else if (fn.includes('MEDICAL')) profile.visaType = 'MEDICAL VISA';
+        else if (fn.includes('DOUBLE')) profile.visaType = 'DOUBLE ENTRY';
+        else if (fn.includes('BUSINESS')) profile.visaType = 'BUSINESS VISA';
+        else if (fn.includes('STUDENT')) profile.visaType = 'STUDENT VISA';
+        else if (fn.includes('TOURIST')) profile.visaType = 'TOURIST VISA';
+      }
       if (!profile.givenName && !profile.surname && pendingBgdFile) {
         const cleanFile = pendingBgdFile.name.replace(/\.pdf$/i, '').replace(/TOURIST|MEDICAL|BUSINESS|VISA/ig, '').trim();
         if (cleanFile) profile.givenName = cleanFile.toUpperCase();

@@ -17,8 +17,8 @@
 (function () {
   'use strict';
 
-  if (window.__AUTOFILL_PRO_V413_LOADED__) return;
-  window.__AUTOFILL_PRO_V413_LOADED__ = true;
+  if (window.__AUTOFILL_PRO_V420_LOADED__) return;
+  window.__AUTOFILL_PRO_V420_LOADED__ = true;
 
   const STATE_KEY = 'autofill_pro_state_v2';
   const SESSION_KEY = 'autofill_pro_active_session';
@@ -1272,6 +1272,109 @@
     bar.appendChild(statusEl);
   }
 
+  /**
+   * Select2-aware filler specifically for "Visiting India for*" ("Select Purpose") on Registration!
+   * Select2 hides the underlying <select> and uses a custom .select2-selection + .select2-results__option UI.
+   */
+  async function fillSelect2VisitingFor(visaTypeRaw) {
+    const want = normalize(visaTypeRaw || 'TOURIST VISA');
+    // Find the hidden or visible <select> containing "Select Purpose" / "BUSINESS VISA (B1)" / "TOURIST VISA"
+    const allSelects = Array.from(document.querySelectorAll('select'))
+      .filter((s) => !s.closest('#__autofill_pro_bar__, #__afp_start_modal__, #__afp_photo_modal__, #__afp_ref_modal__, #__afp_doc_modal__'));
+    const purposeSelect = allSelects.find((s) =>
+      Array.from(s.options).some((o) => /select\s*purpose|business\s*visa\s*\(b1\)|tourist\s*visa\s*\(t1\)/i.test(o.text))
+    );
+    if (!purposeSelect) return false;
+
+    const matchScore = (optText) => {
+      const t = normalize(optText);
+      if (!t || /^select\b/i.test(t)) return -1;
+      if (want.includes('ATTENDANT')) {
+        if (t.includes('MEDICAL ATTENDANT')) return 100;
+        return -1;
+      }
+      if (want.includes('MEDICAL')) {
+        if (t.includes('MEDICAL VISA') && !t.includes('ATTENDANT')) return 100;
+        return -1;
+      }
+      if (want.includes('TOURIST')) {
+        if (t.startsWith('TOURIST VISA T1') || t.includes('TOURIST VISA T1')) return 100;
+        if (t.startsWith('TOURIST VISA')) return 90;
+        return -1;
+      }
+      if (want.includes('DOUBLE')) {
+        if (t.includes('DOUBLE ENTRY')) return 100;
+        return -1;
+      }
+      if (want.includes('BUSINESS')) {
+        if (t.startsWith('BUSINESS VISA B1')) return 100;
+        if (t.startsWith('BUSINESS VISA')) return 90;
+        return -1;
+      }
+      if (want.includes('STUDENT')) {
+        if (t.startsWith('STUDENT VISA')) return 100;
+        return -1;
+      }
+      if (want.includes('JOURNALIST')) {
+        if (t.includes('JOURNALIST')) return 100;
+        return -1;
+      }
+      if (want.includes('CONFERENCE')) {
+        if (t.includes('CONFERENCE')) return 100;
+        return -1;
+      }
+      if (t.includes(want)) return 80;
+      return -1;
+    };
+
+    const options = Array.from(purposeSelect.options);
+    let bestOpt = null, bestScore = 0;
+    for (const o of options) {
+      const sc = matchScore(o.text);
+      if (sc > bestScore) { bestScore = sc; bestOpt = o; }
+    }
+    if (!bestOpt) return false;
+
+    // Step A: Try native Select2 click (triggers NIC's jQuery change handler to show Purpose & Visa Service!)
+    const s2Container = purposeSelect.nextElementSibling?.classList?.contains('select2')
+      ? purposeSelect.nextElementSibling
+      : purposeSelect.parentElement?.querySelector('.select2-container');
+    const s2Trigger = s2Container?.querySelector('.select2-selection');
+
+    if (s2Trigger) {
+      // Already selected?
+      const currentRendered = s2Trigger.querySelector('.select2-selection__rendered')?.textContent || '';
+      if (matchScore(currentRendered) >= 90) return true;
+
+      s2Trigger.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+      s2Trigger.click();
+      await sleep(250);
+
+      const resultItems = Array.from(document.querySelectorAll('.select2-results__option'));
+      let bestLi = null, bestLiScore = 0;
+      for (const li of resultItems) {
+        const sc = matchScore(li.textContent);
+        if (sc > bestLiScore) { bestLiScore = sc; bestLi = li; }
+      }
+      if (bestLi) {
+        bestLi.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true }));
+        bestLi.click();
+        await sleep(150);
+        return true;
+      }
+    }
+
+    // Step B: Fallback direct <select> set + rendered text update
+    purposeSelect.value = bestOpt.value;
+    dispatchFieldEvents(purposeSelect, true);
+    const rendered = s2Container?.querySelector('.select2-selection__rendered');
+    if (rendered) {
+      rendered.textContent = bestOpt.text;
+      rendered.title = bestOpt.text;
+    }
+    return true;
+  }
+
   // ==================== MAIN AUTOFILL ENGINE ====================
   async function runAutofill(profile, isAutoActive = false, allProfiles = null) {
     const usedElements = new Set();
@@ -1351,6 +1454,13 @@
       const arrivalVal = getSafeArrivalDate(profile.expectedArrivalDate);
       if (visibleTextInputs.length >= 4 && !visibleTextInputs[3].value.trim()) {
         if (setInputValue(visibleTextInputs[3], arrivalVal)) filledCount++;
+      }
+
+      // Fill Select2 "Visiting India for*" dropdown (appears after Country -> Mission -> Nationality!)
+      for (let vRetry = 0; vRetry < 6; vRetry++) {
+        const ok = await fillSelect2VisitingFor(profile.visaType || 'TOURIST VISA');
+        if (ok) { filledCount++; break; }
+        await sleep(450);
       }
     }
 
