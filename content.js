@@ -17,8 +17,8 @@
 (function () {
   'use strict';
 
-  if (window.__AUTOFILL_PRO_V421_LOADED__) return;
-  window.__AUTOFILL_PRO_V421_LOADED__ = true;
+  if (window.__AUTOFILL_PRO_V422_LOADED__) return;
+  window.__AUTOFILL_PRO_V422_LOADED__ = true;
 
   const STATE_KEY = 'autofill_pro_state_v2';
   const SESSION_KEY = 'autofill_pro_active_session';
@@ -64,14 +64,51 @@
       return `${m[1].padStart(2, '0')}/${m[2].padStart(2, '0')}/${y}`;
     }
     const months = {
-      JAN: '01', FEB: '02', MAR: '03', APR: '04', MAY: '05', JUN: '06',
-      JUL: '07', AUG: '08', SEP: '09', OCT: '10', NOV: '11', DEC: '12'
+      JAN: '01', JANUARY: '01', FEB: '02', FEBRUARY: '02', MAR: '03', MARCH: '03',
+      APR: '04', APRIL: '04', MAY: '05', JUN: '06', JUNE: '06',
+      JUL: '07', JULY: '07', AUG: '08', AUGUST: '08', SEP: '09', SEPT: '09', SEPTEMBER: '09',
+      OCT: '10', OCTOBER: '10', NOV: '11', NOVEMBER: '11', DEC: '12', DECEMBER: '12'
     };
-    const m2 = String(str).toUpperCase().match(/(\d{1,2})[\-\s]([A-Z]{3})[\-\s](\d{4})/);
+    const m2 = String(str).toUpperCase().match(/(\d{1,2})[\-\s\/\.]*([A-Z]{3,9})[\-\s\/\.]*(\d{4})/);
     if (m2 && months[m2[2]]) {
       return `${m2[1].padStart(2, '0')}/${months[m2[2]]}/${m2[3]}`;
     }
     return String(str).trim();
+  }
+
+  function isBlankOrDatePlaceholder(val) {
+    const s = (val || '').trim();
+    return !s || /^\(\s*dd\s*\/\s*mm\s*\/\s*yyyy\s*\)$/i.test(s);
+  }
+
+  function getElementRightHint(el) {
+    if (!el) return '';
+    const td = el.closest('td');
+    if (td && td.nextElementSibling) {
+      return cleanLabelText(td.nextElementSibling.textContent);
+    }
+    let node = el;
+    for (let depth = 0; depth < 3 && node && node !== document.body; depth++) {
+      let next = node.nextElementSibling;
+      while (next) {
+        if (!next.querySelector('input, select, textarea')) {
+          const txt = cleanLabelText(next.textContent);
+          if (txt && txt.length >= 2 && txt.length < 200) return txt;
+        }
+        next = next.nextElementSibling;
+      }
+      node = node.parentElement;
+    }
+    return '';
+  }
+
+  function getMobileFallback(p) {
+    if (isRealValue(p.presentMobile)) return String(p.presentMobile).trim().replace(/^\+?880/, '').replace(/^0/, '');
+    if (isRealValue(p.presentPhone)) {
+      const d = String(p.presentPhone).replace(/\D/g, '');
+      if (/^(?:880)?0?1[3-9]\d{8}$/.test(d)) return d.replace(/^(?:880)?0?/, '');
+    }
+    return '';
   }
 
   function getDisplayName(p) {
@@ -330,19 +367,47 @@
         ? Array.from(document.querySelectorAll(`input[type="radio"][name="${CSS.escape(el.name)}"]`))
         : [el];
 
+      const getRadioChoiceText = (r) => {
+        const parts = [];
+        if (r.id) {
+          const forLbl = document.querySelector(`label[for="${CSS.escape(r.id)}"]`);
+          if (forLbl) parts.push(forLbl.textContent);
+        }
+        if (r.nextSibling && r.nextSibling.nodeType === 3) parts.push(r.nextSibling.textContent);
+        if (r.nextElementSibling && !r.nextElementSibling.querySelector('input')) parts.push(r.nextElementSibling.textContent);
+        const parentLbl = r.closest('label');
+        if (parentLbl) parts.push(parentLbl.textContent);
+        return normalize(parts.join(' '));
+      };
+
       for (const r of group) {
         const rv = normalize(r.value);
-        const nextTxt = normalize((r.nextSibling && r.nextSibling.nodeType === 3 ? r.nextSibling.textContent : '') || '');
-        const rlbl = normalize(getElementLabel(r));
-        const isYes = rv === 'Y' || rv === 'YES' || rv === '1' || nextTxt === 'YES' || rlbl === 'YES';
-        const isNo = rv === 'N' || rv === 'NO' || rv === '0' || rv === '2' || nextTxt === 'NO' || rlbl === 'NO';
-        if ((wantYes && isYes) || (wantNo && isNo) || rv === normVal || nextTxt === normVal) {
+        const rid = (r.id || '').toLowerCase();
+        const choiceTxt = getRadioChoiceText(r);
+        const isYes = rv === 'Y' || rv === 'YES' || rv === '1' || rv === 'TRUE' || choiceTxt === 'YES' || /\byes\b/.test(choiceTxt);
+        const isNo = rv === 'N' || rv === 'NO' || rv === '0' || rv === '2' || rv === 'FALSE' || choiceTxt === 'NO' || /\bno\b/.test(choiceTxt) || /(?:_|-)no$|_2$/.test(rid);
+        if ((wantYes && isYes) || (wantNo && isNo) || rv === normVal || choiceTxt === normVal) {
           if (!r.checked) {
             r.checked = true;
             r.click();
+            r.checked = true;
             dispatchFieldEvents(r, true);
           }
           highlightElement(r);
+          return true;
+        }
+      }
+      // Fallback for 2-radio Yes/No group where option 1 is Yes and option 2 is No
+      if (group.length === 2) {
+        const targetRadio = wantNo ? group[1] : (wantYes ? group[0] : null);
+        if (targetRadio) {
+          if (!targetRadio.checked) {
+            targetRadio.checked = true;
+            targetRadio.click();
+            targetRadio.checked = true;
+            dispatchFieldEvents(targetRadio, true);
+          }
+          highlightElement(targetRadio);
           return true;
         }
       }
@@ -458,25 +523,25 @@
     { get: (p) => (!p.visibleMark || /^(NILL|NIL|NONE)$/i.test(p.visibleMark.trim())) ? 'NA' : p.visibleMark, allowNill: true, wave: 1, selectors: ['#identity_marks', '#visual_mark', '[name="appl.visual_mark"]', '[name="visual_mark"]'], labelPatterns: [/visible\s*identification\s*mark/i] },
     { get: (p) => p.education, wave: 1, selectors: ['#edu_code', '#education', '#appl_edu_code', '[name="appl.edu_code"]', '[name="edu_code"]'], labelPatterns: [/educational\s*qualification/i] },
     { get: (p) => p.nationalityBy || 'BY BIRTH', wave: 1, selectors: ['#nationality_by', '#appl_nationality_by', '[name="appl.nationality_by"]', '[name="nationality_by"]'], labelPatterns: [/acquire\s*nationality/i] },
-    { get: (p) => p.passportNumber, wave: 1, selectors: ['#passport_no', '#passport_number', '[name="appl.passport_number"]', '[name="appl.passport_no"]', '[name="passport_no"]'], labelPatterns: [/passport\s*number/i, /^passport\s*no/i] },
-    { get: (p) => p.passportIssuePlace, wave: 1, selectors: ['#passport_issue_place', '[name="appl.passport_issue_place"]', '[name="passport_issue_place"]'], labelPatterns: [/place\s*of\s*issue/i] },
-    { get: (p) => normalizeDateDDMMYYYY(p.passportIssueDate), wave: 1, selectors: ['#passport_issue_date', '[name="appl.passport_issue_date"]', '[name="passport_issue_date"]'], labelPatterns: [/date\s*of\s*issue/i] },
-    { get: (p) => normalizeDateDDMMYYYY(p.passportExpiryDate), wave: 1, selectors: ['#passport_expiry_date', '[name="appl.passport_expiry_date"]', '[name="passport_expiry_date"]'], labelPatterns: [/date\s*of\s*expiry/i] },
-    { get: (p) => p.otherPassport || 'NO', wave: 1, selectors: ['[name="other_ppt"]', '[name="appl.other_ppt"]', '[name="other_passport"]', '#other_ppt_2', '#other_ppt_no'], labelPatterns: [/other\s*valid\s*passport/i, /identity\s*certificate/i] },
+    { get: (p) => p.passportNumber, wave: 1, selectors: ['#passport_no', '#passport_number', '#ppt_no', '[name="appl.passport_number"]', '[name="appl.passport_no"]', '[name="appl.ppt_no"]', '[name="passport_no"]'], labelPatterns: [/passport\s*number/i, /^passport\s*no/i] },
+    { get: (p) => p.passportIssuePlace, wave: 1, selectors: ['#passport_issue_place', '#ppt_issue_place', '#issue_place', '[name="appl.passport_issue_place"]', '[name="appl.ppt_issue_place"]', '[name="passport_issue_place"]'], labelPatterns: [/place\s*of\s*issue/i] },
+    { get: (p) => normalizeDateDDMMYYYY(p.passportIssueDate), wave: 1, selectors: ['#passport_issue_date', '#ppt_issue_date', '#issue_date', '#passport_issue_date_id', '[name="appl.passport_issue_date"]', '[name="appl.ppt_issue_date"]', '[name="passport_issue_date"]', '[name="ppt_issue_date"]'], labelPatterns: [/date\s*of\s*issue/i] },
+    { get: (p) => normalizeDateDDMMYYYY(p.passportExpiryDate), wave: 1, selectors: ['#passport_expiry_date', '#ppt_expiry_date', '#expiry_date', '#passport_expiry_date_id', '[name="appl.passport_expiry_date"]', '[name="appl.ppt_expiry_date"]', '[name="passport_expiry_date"]', '[name="ppt_expiry_date"]'], labelPatterns: [/date\s*of\s*expiry/i] },
+    { get: () => 'NO', wave: 1, selectors: ['[name="other_ppt"]', '[name="appl.other_ppt"]', '[name="other_passport"]', '[name="other_ppt_flag"]', '[name="appl.other_ppt_flag"]', '[name="ic_flag"]', '#other_ppt_2', '#other_ppt_no', '#other_ppt_N'], labelPatterns: [/other\s*valid\s*passport/i, /identity\s*certificate/i] },
 
     // Step 3: Contact, Family & Profession
-    { get: (p) => p.presentHouse, wave: 1, selectors: ['#pres_add1', '[name="appl.pres_add1"]'], labelPatterns: [/house\s*no.*street/i] },
-    { get: (p) => p.presentCity, wave: 1, selectors: ['#pres_add2', '[name="appl.pres_add2"]'], labelPatterns: [/village\/town\/city/i] },
+    { get: (p) => (p.presentHouse || p.permHouse || '').slice(0, 35), wave: 1, selectors: ['#pres_add1', '[name="appl.pres_add1"]', '#present_add1', '[name="appl.present_add1"]'], labelPatterns: [/house\s*no.*street/i] },
+    { get: (p) => (p.presentCity || p.permCity || '').slice(0, 35), wave: 1, selectors: ['#pres_add2', '[name="appl.pres_add2"]', '#present_add2', '[name="appl.present_add2"]'], labelPatterns: [/village\/town\/city/i] },
     { get: (p) => p.presentCountry || 'BANGLADESH', wave: 1, selectors: ['#pres_country', '[name="appl.pres_country"]'], labelPatterns: [/present\s*country/i, /^country$/i] },
-    { get: (p) => p.presentDistrict || p.presentState, wave: 2, selectors: ['#pres_add3', '#state_name', '[name="appl.pres_add3"]'], labelPatterns: [/state\/province\/district/i] },
-    { get: (p) => p.presentPostal, wave: 1, selectors: ['#pincode', '[name="appl.pincode"]', '#postal_code'], labelPatterns: [/postal\/zip/i, /pincode/i] },
+    { get: (p) => (p.presentDistrict || p.presentState || p.permState || '').slice(0, 35), wave: 2, selectors: ['#pres_add3', '#state_name', '[name="appl.pres_add3"]', '#present_add3'], labelPatterns: [/state\/province\/district/i] },
+    { get: (p) => p.presentPostal, wave: 1, selectors: ['#pincode', '[name="appl.pincode"]', '#postal_code', '[name="appl.postal_code"]'], labelPatterns: [/postal\/zip/i, /pincode/i] },
     { get: (p) => p.presentPhone, wave: 1, selectors: ['#pres_phone', '[name="appl.pres_phone"]'], labelPatterns: [/^phone\s*no/i] },
     { get: (p) => p.isdCode || '880', wave: 1, selectors: ['#isd_code', '[name="appl.isd_code"]'], labelPatterns: [/isd\s*code/i] },
-    { get: (p) => p.presentMobile, wave: 1, selectors: ['#mobile', '[name="appl.mobile"]', '#pres_mobile'], labelPatterns: [/^mobile\s*no/i] },
+    { get: (p) => getMobileFallback(p), wave: 1, selectors: ['#mobile', '[name="appl.mobile"]', '#pres_mobile', '[name="appl.pres_mobile"]'], labelPatterns: [/^mobile\s*no/i] },
     { get: (p) => p.sameAddress, allowBool: true, wave: 2, selectors: ['#sameAddress_id', '#same_address', '[name="sameAddress"]'], labelPatterns: [/same\s*as\s*present\s*address/i] },
-    { get: (p) => p.permHouse, wave: 3, condition: (p) => !p.sameAddress, selectors: ['#perm_add1', '[name="appl.perm_add1"]'], labelPatterns: [/permanent.*house/i] },
-    { get: (p) => p.permCity, wave: 3, condition: (p) => !p.sameAddress, selectors: ['#perm_add2', '[name="appl.perm_add2"]'], labelPatterns: [/permanent.*village|permanent.*city/i] },
-    { get: (p) => p.permState, wave: 3, condition: (p) => !p.sameAddress, selectors: ['#perm_add3', '[name="appl.perm_add3"]'], labelPatterns: [/permanent.*district|permanent.*state/i] },
+    { get: (p) => (p.permHouse || p.presentHouse || '').slice(0, 35), wave: 3, condition: (p) => !p.sameAddress, selectors: ['#perm_add1', '[name="appl.perm_add1"]'], labelPatterns: [/permanent.*house/i] },
+    { get: (p) => (p.permCity || p.presentCity || '').slice(0, 35), wave: 3, condition: (p) => !p.sameAddress, selectors: ['#perm_add2', '[name="appl.perm_add2"]'], labelPatterns: [/permanent.*village|permanent.*city/i] },
+    { get: (p) => (p.permState || p.presentDistrict || p.presentState || '').slice(0, 35), wave: 3, condition: (p) => !p.sameAddress, selectors: ['#perm_add3', '[name="appl.perm_add3"]'], labelPatterns: [/permanent.*district|permanent.*state/i] },
 
     { get: (p) => p.fatherName, wave: 1, selectors: ['#fthrname', '#father_name', '[name="appl.fthrname"]'], labelPatterns: [/father.*name/i] },
     { get: (p) => p.fatherNationality || 'BANGLADESH', wave: 1, selectors: ['#father_nationality', '[name="appl.father_nationality"]'], labelPatterns: [/father.*nationality/i] },
@@ -503,7 +568,7 @@
     { get: (p) => p.militaryOrg || 'NO', wave: 1, selectors: ['[name="prev_org"]', '[name="appl.prev_org"]'], labelPatterns: [/military|semi-military|police/i] },
 
     // Step 4: Visa, Medical, Previous Visit & References
-    { get: (p) => p.placesToVisit || p.placesToVisit1 || 'KOLKATA', wave: 1, selectors: ['#place_visit1', '[name="appl.place_visit1"]'], labelPatterns: [/places\s*(?:likely\s*)?to\s*be\s*visited/i] },
+    { get: (p) => (isRealValue(p.placesToVisit) && p.placesToVisit.trim().toUpperCase() !== 'KOLKATA') ? p.placesToVisit : (isRealValue(p.placesToVisit1) ? p.placesToVisit1 : 'KOLKATA, CHENNAI, SIKKIM'), wave: 1, selectors: ['#place_visit1', '#places_to_be_visited', '[name="appl.place_visit1"]', '[name="place_visit1"]'], labelPatterns: [/places\s*(?:likely\s*)?to\s*be\s*visited/i] },
     { get: (p) => p.placesToVisit2 || 'NO', allowNill: true, wave: 1, selectors: ['#place_visit2', '[name="appl.place_visit2"]'], labelPatterns: [/places.*visited.*2/i, /^["']+$/] },
     { get: (p) => p.visaDurationMonths || '12', wave: 1, selectors: ['#visa_duration', '[name="appl.visa_duration"]'], labelPatterns: [/duration\s*of\s*visa/i] },
     { get: (p) => p.noOfEntries || 'MULTIPLE', wave: 1, selectors: ['#entries', '[name="appl.entries"]'], labelPatterns: [/no\.?\s*of\s*entries/i] },
@@ -1471,54 +1536,157 @@
       }
     }
 
-    // ---- Step 2 Applicant & Passport Details fallback (ensures Town/City of birth never stays blank!) ----
-    if (window.location.href.toLowerCase().includes('basicdetails') || document.querySelector('#surname, [name="appl.surname"]')) {
+    // ---- Step 2 Applicant & Passport Details fallback (Birth Place + Date of Issue + Date of Expiry + Other Passport = NO!) ----
+    const pageBodyText = document.body?.innerText || '';
+    if (
+      window.location.href.toLowerCase().includes('basicdetails') ||
+      document.querySelector('#surname, [name="appl.surname"]') ||
+      /passport\s*details/i.test(pageBodyText)
+    ) {
       const scope = document.querySelector('form') || document.body;
+      const textInputs = Array.from(scope.querySelectorAll('input[type="text"], input:not([type])')).filter(isElementVisible);
+
+      // 2A. Town/City of birth
       const bpVal = getBirthPlaceFallback(profile);
       if (bpVal) {
-        const textInputs = Array.from(scope.querySelectorAll('input[type="text"], input:not([type])')).filter(isElementVisible);
         const bpInput = textInputs.find((el) => /birth/i.test(el.id + ' ' + el.name + ' ' + getElementLabel(el)) && !/dob|date/i.test(el.id + ' ' + el.name + ' ' + getElementLabel(el)));
         if (bpInput && !bpInput.value.trim() && setInputValue(bpInput, bpVal)) filledCount++;
       }
+
+      // 2B. Main Passport Details: Passport Number, Place of Issue, Date of Issue*, Date of Expiry*
+      // Exclude "other passport" / "ic_" fields so we ONLY target the main Passport Details section
+      const isMainPptField = (el) => !/other|ic_|prev_ppt/i.test(`${el.id || ''} ${el.name || ''}`);
+      const sigOf = (el) => `${el.id || ''} ${el.name || ''} ${getElementLabel(el)} ${getElementRightHint(el)}`;
+
+      const pptNoInput = textInputs.find((el) => isMainPptField(el) && /passport\s*(?:number|no)/i.test(sigOf(el)));
+      if (pptNoInput && isBlankOrDatePlaceholder(pptNoInput.value) && isRealValue(profile.passportNumber)) {
+        if (setInputValue(pptNoInput, profile.passportNumber)) filledCount++;
+      }
+
+      const pptPlaceInput = textInputs.find((el) => isMainPptField(el) && /place\s*of\s*issue/i.test(sigOf(el)));
+      if (pptPlaceInput && isBlankOrDatePlaceholder(pptPlaceInput.value) && isRealValue(profile.passportIssuePlace)) {
+        if (setInputValue(pptPlaceInput, profile.passportIssuePlace)) filledCount++;
+      }
+
+      const issueDateNorm = normalizeDateDDMMYYYY(profile.passportIssueDate);
+      const expiryDateNorm = normalizeDateDDMMYYYY(profile.passportExpiryDate);
+
+      let issueInput = textInputs.find((el) => isMainPptField(el) && /date\s*of\s*issue|issue_date/i.test(sigOf(el)));
+      let expiryInput = textInputs.find((el) => isMainPptField(el) && /date\s*of\s*expiry|expiry_date/i.test(sigOf(el)));
+
+      // Positional backup right after Passport Number / Place of Issue (fields holding "( dd/mm/yyyy )")
+      const anchorIdx = pptPlaceInput ? textInputs.indexOf(pptPlaceInput) : (pptNoInput ? textInputs.indexOf(pptNoInput) + 1 : -1);
+      if (anchorIdx >= 0) {
+        if (!issueInput && textInputs[anchorIdx + 1] && isMainPptField(textInputs[anchorIdx + 1])) issueInput = textInputs[anchorIdx + 1];
+        if (!expiryInput && textInputs[anchorIdx + 2] && isMainPptField(textInputs[anchorIdx + 2])) expiryInput = textInputs[anchorIdx + 2];
+      }
+
+      const forceSetDateField = (el, val) => {
+        if (!el || !isRealValue(val)) return false;
+        if (!isBlankOrDatePlaceholder(el.value) && normalizeDateDDMMYYYY(el.value) === val) return false;
+        el.style.color = '#000000';
+        const ok = setInputValue(el, val);
+        // Guard against NIC's "( dd/mm/yyyy )" placeholder script reverting the value on blur
+        setTimeout(() => {
+          if (isBlankOrDatePlaceholder(el.value)) {
+            setInputValue(el, val);
+          }
+        }, 350);
+        return ok;
+      };
+
+      if (issueInput && forceSetDateField(issueInput, issueDateNorm)) filledCount++;
+      if (expiryInput && forceSetDateField(expiryInput, expiryDateNorm)) filledCount++;
+
+      // 2C. "Any other valid Passport/Identity Certificate(IC) held" -> ALWAYS default to No!
+      const allRadios = Array.from(scope.querySelectorAll('input[type="radio"]')).filter(isElementVisible);
+      const seenRadioNames = new Set();
+      for (const r of allRadios) {
+        const key = r.name || r.id;
+        if (!key || seenRadioNames.has(key)) continue;
+        seenRadioNames.add(key);
+        const rowCtx = cleanLabelText(
+          (r.closest('tr, .row, .form-group, .form_row, div')?.textContent || '') + ' ' +
+          (r.closest('tr, div')?.previousElementSibling?.textContent || '') + ' ' +
+          (r.name || '') + ' ' + (r.id || '')
+        );
+        if (/other\s*valid\s*passport|identity\s*certificate|other_ppt|other_pass|ic_flag/i.test(rowCtx)) {
+          if (setInputValue(r, 'NO')) filledCount++;
+        }
+      }
     }
 
-    // ---- Step 3 Family & Address fallback ----
-    if (document.querySelector('#pres_add1, [name="appl.pres_add1"], #fthrname, [name="appl.fthrname"]') || /family\s*details\s*form/i.test(document.body?.innerText.slice(0, 500) || '')) {
+    // ---- Step 3 Family & Address fallback (Present Address + Permanent Address + Father + Mother + Mobile!) ----
+    const isStep3Page =
+      window.location.href.toLowerCase().includes('address') ||
+      window.location.href.toLowerCase().includes('family') ||
+      Boolean(document.querySelector('#pres_add1, [name="appl.pres_add1"], [name*="pres_add"], #fthrname, [name="appl.fthrname"], [name*="father"]')) ||
+      (/present\s*address/i.test(pageBodyText) && (/permanent\s*address/i.test(pageBodyText) || /father'?s\s*details/i.test(pageBodyText)));
+
+    if (isStep3Page) {
       const scope = document.querySelector('form') || document.body;
       const inputs = Array.from(scope.querySelectorAll('input[type="text"], input:not([type])')).filter(isElementVisible);
 
-      const isdSelect = Array.from(scope.querySelectorAll('select')).find((s) => isElementVisible(s) && /880|isd/i.test(s.options[s.selectedIndex]?.text || s.id || s.name));
-      if (isdSelect && isRealValue(profile.presentMobile)) {
+      const mobileVal = getMobileFallback(profile);
+      const isdSelect = Array.from(scope.querySelectorAll('select')).find((s) =>
+        isElementVisible(s) && (/880|isd/i.test(s.options[s.selectedIndex]?.text || s.id || s.name) || /^mobile\s*no/i.test(getElementLabel(s)))
+      );
+      if (isdSelect && isRealValue(mobileVal)) {
         const mobInput = isdSelect.nextElementSibling?.tagName === 'INPUT'
           ? isdSelect.nextElementSibling
           : isdSelect.parentElement?.querySelector('input[type="text"], input:not([type])');
-        if (mobInput && !mobInput.value.trim() && setInputValue(mobInput, profile.presentMobile)) filledCount++;
+        if (mobInput && !mobInput.value.trim() && setInputValue(mobInput, mobileVal)) filledCount++;
       }
 
-      const byLabel = (re) => inputs.filter((el) => re.test(getElementLabel(el)));
-      const houses = byLabel(/^house\s*no/i);
-      if (houses[0] && !houses[0].value.trim() && isRealValue(profile.presentHouse) && setInputValue(houses[0], profile.presentHouse)) filledCount++;
-      if (houses[1] && !houses[1].value.trim() && isRealValue(profile.permHouse || profile.presentHouse) && setInputValue(houses[1], profile.permHouse || profile.presentHouse)) filledCount++;
+      const presHouseVal = (profile.presentHouse || profile.permHouse || '').slice(0, 35);
+      const presCityVal = (profile.presentCity || profile.permCity || '').slice(0, 35);
+      const presDistVal = (profile.presentDistrict || profile.presentState || profile.permState || '').slice(0, 35);
+      const permHouseVal = (profile.permHouse || profile.presentHouse || '').slice(0, 35);
+      const permCityVal = (profile.permCity || profile.presentCity || '').slice(0, 35);
+      const permDistVal = (profile.permState || profile.presentDistrict || profile.presentState || '').slice(0, 35);
 
-      const cities = byLabel(/^village\/town\/city/i);
-      if (cities[0] && !cities[0].value.trim() && isRealValue(profile.presentCity) && setInputValue(cities[0], profile.presentCity)) filledCount++;
-      if (cities[1] && !cities[1].value.trim() && isRealValue(profile.permCity || profile.presentCity) && setInputValue(cities[1], profile.permCity || profile.presentCity)) filledCount++;
+      const byLabelOrHint = (lblRe, hintRe = null) => inputs.filter((el) => {
+        const lbl = getElementLabel(el);
+        const hint = getElementRightHint(el);
+        return lblRe.test(lbl) || (hintRe && hintRe.test(hint));
+      });
 
-      const states = byLabel(/^state\/province\/district/i);
-      if (states[0] && !states[0].value.trim() && isRealValue(profile.presentDistrict || profile.presentState) && setInputValue(states[0], profile.presentDistrict || profile.presentState)) filledCount++;
-      if (states[1] && !states[1].value.trim() && isRealValue(profile.permState || profile.presentDistrict) && setInputValue(states[1], profile.permState || profile.presentDistrict)) filledCount++;
+      const houses = byLabelOrHint(/house\s*no\.?\s*\/?\s*street/i, /present\s*address|permanent\s*address/i);
+      if (houses[0] && !houses[0].value.trim() && isRealValue(presHouseVal) && setInputValue(houses[0], presHouseVal)) filledCount++;
+      if (houses[1] && !houses[1].value.trim() && isRealValue(permHouseVal) && setInputValue(houses[1], permHouseVal)) filledCount++;
 
-      const names = byLabel(/^name$/i);
-      if (names[0] && !names[0].value.trim() && isRealValue(profile.fatherName) && setInputValue(names[0], profile.fatherName)) filledCount++;
-      if (names[1] && !names[1].value.trim() && isRealValue(profile.motherName) && setInputValue(names[1], profile.motherName)) filledCount++;
+      const cities = byLabelOrHint(/village\s*\/\s*town\s*\/\s*city/i, /village\s*\/\s*town\s*\/\s*city/i);
+      if (cities[0] && !cities[0].value.trim() && isRealValue(presCityVal) && setInputValue(cities[0], presCityVal)) filledCount++;
+      if (cities[1] && !cities[1].value.trim() && isRealValue(permCityVal) && setInputValue(cities[1], permCityVal)) filledCount++;
 
-      const birthPlaces = byLabel(/^place\s*of\s*birth$/i);
-      if (birthPlaces[0] && !birthPlaces[0].value.trim() && isRealValue(profile.fatherBirthPlace) && setInputValue(birthPlaces[0], profile.fatherBirthPlace)) filledCount++;
-      if (birthPlaces[1] && !birthPlaces[1].value.trim() && isRealValue(profile.motherBirthPlace) && setInputValue(birthPlaces[1], profile.motherBirthPlace)) filledCount++;
+      const states = byLabelOrHint(/state\s*\/\s*province\s*\/\s*district/i, /state\s*\/\s*province\s*\/\s*district/i);
+      if (states[0] && !states[0].value.trim() && isRealValue(presDistVal) && setInputValue(states[0], presDistVal)) filledCount++;
+      if (states[1] && !states[1].value.trim() && isRealValue(permDistVal) && setInputValue(states[1], permDistVal)) filledCount++;
+
+      const postalInput = byLabelOrHint(/postal\s*\/\s*zip|pincode/i, /postal\s*\/\s*zip/i)[0];
+      if (postalInput && !postalInput.value.trim() && isRealValue(profile.presentPostal) && setInputValue(postalInput, profile.presentPostal)) filledCount++;
+
+      const phoneInput = byLabelOrHint(/^phone\s*no/i, /^phone\s*number$/i)[0];
+      if (phoneInput && !phoneInput.value.trim() && isRealValue(profile.presentPhone) && setInputValue(phoneInput, profile.presentPhone)) filledCount++;
+
+      // Father & Mother Name (matches left "Name *" OR right "Applicant's Father Name" / "Applicant's Mother Name")
+      const fatherNameInput = inputs.find((el) => /father\s*name/i.test(getElementRightHint(el) + ' ' + el.id + ' ' + el.name));
+      const motherNameInput = inputs.find((el) => /mother\s*name/i.test(getElementRightHint(el) + ' ' + el.id + ' ' + el.name));
+      const names = byLabelOrHint(/^name$/i);
+      const fNameTarget = fatherNameInput || names[0];
+      const mNameTarget = motherNameInput || names[1];
+      if (fNameTarget && !fNameTarget.value.trim() && isRealValue(profile.fatherName) && setInputValue(fNameTarget, profile.fatherName)) filledCount++;
+      if (mNameTarget && !mNameTarget.value.trim() && isRealValue(profile.motherName) && setInputValue(mNameTarget, profile.motherName)) filledCount++;
+
+      const fatherBpVal = profile.fatherBirthPlace || getBirthPlaceFallback(profile);
+      const motherBpVal = profile.motherBirthPlace || getBirthPlaceFallback(profile);
+      const birthPlaces = byLabelOrHint(/^place\s*of\s*birth$/i, /^place\s*of\s*birth$/i);
+      if (birthPlaces[0] && !birthPlaces[0].value.trim() && isRealValue(fatherBpVal) && setInputValue(birthPlaces[0], fatherBpVal)) filledCount++;
+      if (birthPlaces[1] && !birthPlaces[1].value.trim() && isRealValue(motherBpVal) && setInputValue(birthPlaces[1], motherBpVal)) filledCount++;
 
       // Father & Mother Previous Nationality/Region selects -> BANGLADESH
       const prevNatSelects = Array.from(scope.querySelectorAll('select')).filter((s) =>
-        isElementVisible(s) && /previous\s*nationality/i.test(getElementLabel(s))
+        isElementVisible(s) && /previous\s*nationality/i.test(getElementLabel(s) + ' ' + getElementRightHint(s))
       );
       for (const s of prevNatSelects) {
         if (!s.value || /select/i.test(s.options[s.selectedIndex]?.text || '')) {
@@ -1536,9 +1704,19 @@
     }
 
     // ---- Step 4 Reference & Stay Details fallback ----
-    if (window.location.href.toLowerCase().includes('visa') || /reference\s*name\s*in\s*india/i.test(document.body?.innerText || '')) {
+    if (window.location.href.toLowerCase().includes('visa') || /reference\s*name\s*in\s*india|places\s*(?:likely\s*)?to\s*be\s*visited/i.test(document.body?.innerText || '')) {
       const scope = document.querySelector('form') || document.body;
       const refInputs = Array.from(scope.querySelectorAll('input[type="text"], input:not([type])')).filter(isElementVisible);
+
+      // Ensure Places to be Visited defaults to KOLKATA, CHENNAI, SIKKIM
+      const placesVal = (isRealValue(profile.placesToVisit) && profile.placesToVisit.trim().toUpperCase() !== 'KOLKATA')
+        ? profile.placesToVisit
+        : (isRealValue(profile.placesToVisit1) ? profile.placesToVisit1 : 'KOLKATA, CHENNAI, SIKKIM');
+      const placesInput = refInputs.find((el) =>
+        /place_visit1|places_to_be_visited/i.test(el.id + ' ' + el.name) ||
+        /places\s*(?:likely\s*)?to\s*be\s*visited/i.test(getElementLabel(el) + ' ' + getElementRightHint(el))
+      );
+      if (placesInput && !placesInput.value.trim() && setInputValue(placesInput, placesVal)) filledCount++;
 
       const idxIndia = refInputs.findIndex((el) => /reference\s*name\s*in\s*india/i.test(getElementLabel(el)) || /nameofsponsor_ind/i.test(el.id + el.name));
       if (idxIndia >= 0) {
