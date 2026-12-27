@@ -17,8 +17,8 @@
 (function () {
   'use strict';
 
-  if (window.__AUTOFILL_PRO_V435_LOADED__) return;
-  window.__AUTOFILL_PRO_V435_LOADED__ = true;
+  if (window.__AUTOFILL_PRO_V436_LOADED__) return;
+  window.__AUTOFILL_PRO_V436_LOADED__ = true;
 
   const STATE_KEY = 'autofill_pro_state_v2';
   const SESSION_KEY = 'autofill_pro_active_session';
@@ -1939,9 +1939,28 @@
 
       const fatherBpVal = profile.fatherBirthPlace || getBirthPlaceFallback(profile);
       const motherBpVal = profile.motherBirthPlace || getBirthPlaceFallback(profile);
+      const spouseBpVal = profile.spouseBirthPlace || getBirthPlaceFallback(profile);
       const birthPlaces = byLabelOrHint(/^place\s*of\s*birth$/i, /^place\s*of\s*birth$/i);
       if (birthPlaces[0] && !birthPlaces[0].value.trim() && isRealValue(fatherBpVal) && setInputValue(birthPlaces[0], fatherBpVal)) filledCount++;
       if (birthPlaces[1] && !birthPlaces[1].value.trim() && isRealValue(motherBpVal) && setInputValue(birthPlaces[1], motherBpVal)) filledCount++;
+      if (birthPlaces[2] && !birthPlaces[2].value.trim() && isRealValue(spouseBpVal) && setInputValue(birthPlaces[2], spouseBpVal)) filledCount++;
+
+      // Step 3 Radios: Pakistan Heritage (Grandfather/Grandmother) & Military/Police Organization -> ALWAYS default NO!
+      const step3Radios = Array.from(scope.querySelectorAll('input[type="radio"]')).filter(isElementVisible);
+      const seenStep3RadioNames = new Set();
+      for (const r of step3Radios) {
+        const key = r.name || r.id;
+        if (!key || seenStep3RadioNames.has(key)) continue;
+        seenStep3RadioNames.add(key);
+        const ctx = cleanLabelText(
+          (r.closest('tr, .row, .form-group, .form_row, div')?.textContent || '') + ' ' +
+          (r.closest('tr, div')?.previousElementSibling?.textContent || '') + ' ' +
+          (r.name || '') + ' ' + (r.id || '')
+        );
+        if (/pakistan|grandfather|grandmother|grand_?parent|military|semi-military|police|security\s*org|prev_org/i.test(ctx)) {
+          if (setInputValue(r, 'NO')) filledCount++;
+        }
+      }
 
       // Father, Mother & Spouse Country/Region of birth + Nationality + Previous Nationality -> ALWAYS default BANGLADESH
       const bdSelects = Array.from(scope.querySelectorAll('select')).filter((s) =>
